@@ -22,7 +22,6 @@ import org.apache.teaclave.javasdk.enclave.testservice.MathService;
 import org.apache.teaclave.javasdk.enclave.testservice.NumericMath;
 import org.apache.teaclave.javasdk.enclave.testservice.Point;
 import org.apache.teaclave.javasdk.enclave.testservice.PointMath;
-import com.oracle.svm.core.annotate.AutomaticFeature;
 import org.graalvm.nativeimage.hosted.Feature;
 import org.graalvm.nativeimage.hosted.RuntimeSerialization;
 import org.junit.jupiter.api.AfterEach;
@@ -31,6 +30,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.security.NoSuchAlgorithmException;
+import java.util.List;
 
 import static org.apache.teaclave.javasdk.enclave.EnclaveTestHelper.EMPTY_OBJECT_ARRAY;
 import static org.apache.teaclave.javasdk.enclave.EnclaveTestHelper.EMPTY_STRING_ARRAY;
@@ -61,6 +61,11 @@ public class RunWithNativeImageTest {
                     UTFeature.class, MathService.class, NumericMath.class, PointMath.class, Point.class, IntegerMath.class
             );
             return ret;
+        }
+
+        @Override
+        public List<String> extraSVMOptions() {
+            return List.of("--features=" + UTFeature.class.getName());
         }
     }
 
@@ -187,8 +192,8 @@ public class RunWithNativeImageTest {
         return EnclaveTestHelper.call(id, MATH_SERVICE, className, methodName, paramTypes, paramValues);
     }
 
-    @AutomaticFeature
-    static class UTFeature implements Feature {
+    // Registered through --features in NativeImageTest#svmCompile.
+    public static class UTFeature implements Feature {
 
         @Override
         public void beforeAnalysis(BeforeAnalysisAccess access) {

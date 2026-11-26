@@ -17,6 +17,7 @@
 
 #include "tee_sdk_enclave_t.h"
 #include "tee_sdk_symbol.h"
+#include <string.h>
 
 int enable_trace_symbol_calling = 0x0;
 

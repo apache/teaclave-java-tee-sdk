@@ -19,7 +19,7 @@ package org.apache.teaclave.javasdk.enclave.c;
 
 import com.oracle.svm.core.c.ProjectHeaderFile;
 import com.oracle.svm.core.c.libc.TemporaryBuildDirectoryProvider;
-import com.oracle.svm.core.util.VMError;
+import com.oracle.svm.shared.util.VMError;
 import org.graalvm.nativeimage.ImageSingletons;
 import org.graalvm.nativeimage.c.CContext;
 import org.graalvm.nativeimage.c.function.CFunction;

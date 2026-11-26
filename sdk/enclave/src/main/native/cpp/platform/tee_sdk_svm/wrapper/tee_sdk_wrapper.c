@@ -66,8 +66,15 @@ int enclave_svm_isolate_create(void* isolate, void* isolateThread, int flag, cha
     return ret;
 }
 
-int enclave_svm_isolate_destroy(uint64_t isolateThread) {
-    return graal_detach_all_threads_and_tear_down_isolate((graal_isolatethread_t*)isolateThread);
+/**
+ * Tear the isolate down from the calling TCS: the thread that created the isolate may have entered
+ * through another one, and GraalVM checks that the IsolateThread belongs to the current thread.
+ */
+int enclave_svm_isolate_destroy(uint64_t isolate) {
+    graal_isolatethread_t* thread = NULL;
+    int ret = graal_attach_thread((graal_isolate_t*)isolate, &thread);
+    if (ret != 0) { return ret; }
+    return graal_detach_all_threads_and_tear_down_isolate(thread);
 }
 
 int enclave_svm_calling_entry(uint64_t isolate, void* input, size_t input_length, void* output, size_t* output_length, enclave_calling_stub stub) {

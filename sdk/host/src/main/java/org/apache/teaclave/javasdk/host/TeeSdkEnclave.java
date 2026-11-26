@@ -39,8 +39,6 @@ final class TeeSdkEnclave extends AbstractEnclave {
     // isolate stores svm created isolate instance.
     // In Teaclave Java TEE SDK only one isolateHandle instance will be created.
     private long isolateHandle;
-    // isolateThreadHandle stores the first attached isolateThread Handle.
-    private long isolateThreadHandle;
     private final SGXEnclaveInfo enclaveInfo;
 
     private void extractNativeResource() throws EnclaveCreatingException {
@@ -84,7 +82,7 @@ final class TeeSdkEnclave extends AbstractEnclave {
         // Create tee sdk enclave by native call, enclaveHandler is set in jni in nativeHandlerContext.
         nativeCreateEnclave(mode.getValue(), extractTempPath.getTeeSdkSignedFilePath());
         try {
-            // Create svm attach isolate and isolateThread, and they are set in jni in nativeHandlerContext.
+            // Create svm attach isolate, its handle is set in jni in nativeHandlerContext.
             nativeSvmAttachIsolate(enclaveHandle, TeeSdkEnclaveConfigure.getInstance().isEnableTeeSDKSymbolTracing(), buildSVMHeapConf());
             // Create enclave info.
             boolean isDebuggable = mode.getValue() != 0x2;
@@ -112,7 +110,7 @@ final class TeeSdkEnclave extends AbstractEnclave {
 
     private native byte[] nativeUnloadService(long enclaveHandler, long isolateHandler, byte[] serviceHandler) throws ServicesUnloadingException;
 
-    private native int nativeSvmDetachIsolate(long enclaveHandler, long isolateThreadHandler) throws EnclaveDestroyingException;
+    private native int nativeSvmDetachIsolate(long enclaveHandler, long isolateHandler) throws EnclaveDestroyingException;
 
     private native int nativeDestroyEnclave(long enclaveHandler) throws EnclaveDestroyingException;
 
@@ -173,7 +171,7 @@ final class TeeSdkEnclave extends AbstractEnclave {
                 // interrupt enclave services' recycler firstly.
                 this.getEnclaveContext().getEnclaveServicesRecycler().interruptServiceRecycler();
                 // destroy svm isolate.
-                nativeSvmDetachIsolate(enclaveHandle, isolateThreadHandle);
+                nativeSvmDetachIsolate(enclaveHandle, isolateHandle);
                 // destroy the enclave.
                 nativeDestroyEnclave(enclaveHandle);
                 EnclaveInfoManager.getEnclaveInfoManagerInstance().removeEnclave(this);

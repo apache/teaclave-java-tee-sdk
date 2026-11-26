@@ -12,7 +12,7 @@
     <name>enclave</name>
     <url>http://maven.apache.org</url>
     <properties>
-        <svm.maven.version>0.9.13</svm.maven.version>
+        <svm.maven.version>1.1.20</svm.maven.version>
         <org.apache.teaclave.javasdk.enclave.privatePem.path></org.apache.teaclave.javasdk.enclave.privatePem.path>
     </properties>
     <profiles>
@@ -31,24 +31,18 @@
                                 <goals>
                                     <goal>test</goal>
                                 </goals>
-                                <configuration>
-                                    <buildArgs>
-                                        <buildArg>--no-fallback</buildArg>
-                                    </buildArgs>
-                                </configuration>
                                 <phase>test</phase>
                             </execution>
                             <execution>
                                 <id>build-native</id>
                                 <goals>
-                                    <goal>build</goal>
+                                    <goal>compile-no-fork</goal>
                                 </goals>
                                 <configuration>
                                     <imageName>lib_mock_svm_load</imageName>
+                                    <outputDirectory>${project.build.directory}/svm-output</outputDirectory>
                                     <buildArgs>
                                         <buildArg>--shared</buildArg>
-                                        <buildArg>--no-fallback</buildArg>
-                                        <buildArg>-H:Path=svm-output</buildArg>
                                     </buildArgs>
                                 </configuration>
                                 <phase>package</phase>
@@ -56,26 +50,19 @@
                             <execution>
                                 <id>build-native-tee</id>
                                 <goals>
-                                    <goal>build</goal>
+                                    <goal>compile-no-fork</goal>
                                 </goals>
                                 <configuration>
                                     <imageName>lib_tee_sdk_svm_load</imageName>
+                                    <outputDirectory>${project.build.directory}/svm-output</outputDirectory>
                                     <buildArgs>
                                         <buildArg>--shared</buildArg>
-                                        <buildArg>--no-fallback</buildArg>
-                                        <buildArg>-H:-AllowVMInternalThreads</buildArg>
                                         <buildArg>-H:+RunInEnclave</buildArg>
-                                        <buildArg>-H:Path=svm-output</buildArg>
                                     </buildArgs>
                                 </configuration>
                                 <phase>package</phase>
                             </execution>
                         </executions>
-                        <configuration>
-                            <agent>
-                                <enabled>true</enabled>
-                            </agent>
-                        </configuration>
                     </plugin>
                     <plugin>
                         <artifactId>exec-maven-plugin</artifactId>

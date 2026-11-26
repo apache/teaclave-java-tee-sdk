@@ -18,8 +18,8 @@
 package org.apache.teaclave.javasdk.enclave.system;
 
 import org.apache.teaclave.javasdk.enclave.c.EnclaveEnvironment;
-import com.oracle.svm.core.heap.PhysicalMemory;
-import com.oracle.svm.core.util.VMError;
+import com.oracle.svm.core.heap.PlatformPhysicalMemorySupport;
+import com.oracle.svm.shared.util.VMError;
 import org.graalvm.word.UnsignedWord;
 import org.graalvm.word.WordFactory;
 
@@ -29,24 +29,17 @@ import org.graalvm.word.WordFactory;
  * sysconf(_SC_PHYS_PAGES()) might be invalid in SGX based SDK environment, so we read them from
  * custom native methods
  */
-public class EnclavePhysicalMemory extends PhysicalMemory {
-
-    static class PhysicalMemorySupportImpl implements PhysicalMemorySupport {
-        @Override
-        public UnsignedWord size() {
-            long numberOfPhysicalMemoryPages = EnclaveEnvironment.getPhysicalPageNumber();
-            if (numberOfPhysicalMemoryPages < 0) {
-                throw VMError.shouldNotReachHere("Physical memory size (number of pages) not available");
-            }
-            long sizeOfAPhysicalMemoryPage = EnclaveEnvironment.getPhysicalPageSize();
-            if (sizeOfAPhysicalMemoryPage < 0) {
-                throw VMError.shouldNotReachHere("Physical memory size ( page size ) not available");
-            }
-            return WordFactory.unsigned(numberOfPhysicalMemoryPages).multiply(WordFactory.unsigned(sizeOfAPhysicalMemoryPage));
+public class EnclavePhysicalMemory extends PlatformPhysicalMemorySupport {
+    @Override
+    public UnsignedWord size() {
+        long numberOfPhysicalMemoryPages = EnclaveEnvironment.getPhysicalPageNumber();
+        if (numberOfPhysicalMemoryPages < 0) {
+            throw VMError.shouldNotReachHere("Physical memory size (number of pages) not available");
         }
-
-        public static Class<PhysicalMemorySupport> getPhysicalMemorySupportClass() {
-            return PhysicalMemorySupport.class;
+        long sizeOfAPhysicalMemoryPage = EnclaveEnvironment.getPhysicalPageSize();
+        if (sizeOfAPhysicalMemoryPage < 0) {
+            throw VMError.shouldNotReachHere("Physical memory size ( page size ) not available");
         }
+        return WordFactory.unsigned(numberOfPhysicalMemoryPages).multiply(WordFactory.unsigned(sizeOfAPhysicalMemoryPage));
     }
 }

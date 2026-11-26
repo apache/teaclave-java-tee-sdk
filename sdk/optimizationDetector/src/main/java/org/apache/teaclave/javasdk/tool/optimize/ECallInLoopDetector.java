@@ -23,20 +23,21 @@ import jdk.vm.ci.meta.ResolvedJavaMethod;
 import jdk.vm.ci.meta.ResolvedJavaType;
 import org.apache.teaclave.javasdk.common.annotations.EnclaveService;
 import org.graalvm.collections.EconomicMap;
-import org.graalvm.compiler.core.common.CompilationIdentifier;
-import org.graalvm.compiler.debug.DebugContext;
-import org.graalvm.compiler.graph.NodeSourcePosition;
-import org.graalvm.compiler.hotspot.HotSpotGraalCompiler;
-import org.graalvm.compiler.java.GraphBuilderPhase;
-import org.graalvm.compiler.nodes.InvokeWithExceptionNode;
-import org.graalvm.compiler.nodes.StructuredGraph;
-import org.graalvm.compiler.nodes.cfg.Block;
-import org.graalvm.compiler.nodes.cfg.ControlFlowGraph;
-import org.graalvm.compiler.nodes.graphbuilderconf.GraphBuilderConfiguration;
-import org.graalvm.compiler.nodes.graphbuilderconf.InvocationPlugins;
-import org.graalvm.compiler.options.OptionKey;
-import org.graalvm.compiler.options.OptionValues;
-import org.graalvm.compiler.phases.OptimisticOptimizations;
+import jdk.graal.compiler.core.common.CompilationIdentifier;
+import jdk.graal.compiler.debug.DebugContext;
+import jdk.graal.compiler.graph.NodeSourcePosition;
+import jdk.graal.compiler.hotspot.HotSpotGraalCompiler;
+import jdk.graal.compiler.hotspot.HotSpotGraphBuilderInstance;
+import jdk.graal.compiler.java.GraphBuilderPhase;
+import jdk.graal.compiler.nodes.InvokeWithExceptionNode;
+import jdk.graal.compiler.nodes.StructuredGraph;
+import jdk.graal.compiler.nodes.cfg.HIRBlock;
+import jdk.graal.compiler.nodes.cfg.ControlFlowGraph;
+import jdk.graal.compiler.nodes.graphbuilderconf.GraphBuilderConfiguration;
+import jdk.graal.compiler.nodes.graphbuilderconf.InvocationPlugins;
+import jdk.graal.compiler.options.OptionKey;
+import jdk.graal.compiler.options.OptionValues;
+import jdk.graal.compiler.phases.OptimisticOptimizations;
 
 import java.lang.reflect.Method;
 import java.util.ArrayDeque;
@@ -44,7 +45,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 
-import static org.graalvm.compiler.debug.DebugOptions.Dump;
+import static jdk.graal.compiler.debug.DebugOptions.Dump;
 
 public class ECallInLoopDetector {
 
@@ -76,7 +77,7 @@ public class ECallInLoopDetector {
         List<NodeSourcePosition> ret = new ArrayList<>();
         ControlFlowGraph cfg = ControlFlowGraph.computeForSchedule(graph);
         graph.getNodes(InvokeWithExceptionNode.TYPE).forEach(n -> {
-            Block block = cfg.blockFor(n);
+            HIRBlock block = cfg.blockFor(n);
             if (block != null && block.getLoop() != null) {
                 ResolvedJavaMethod method = n.getTargetMethod();
                 if (isEnclaveService(method.getDeclaringClass())) {
@@ -107,7 +108,7 @@ public class ECallInLoopDetector {
                     .withEagerResolving(true)
                     .withRetainLocalVariables(true);
 
-            GraphBuilderPhase.Instance graphBuilder = new GraphBuilderPhase.Instance(compiler.getGraalRuntime().getHostProviders(), graphBuilderConfig, OptimisticOptimizations.NONE, null);
+            GraphBuilderPhase.Instance graphBuilder = new HotSpotGraphBuilderInstance(compiler.getGraalRuntime().getHostProviders(), graphBuilderConfig, OptimisticOptimizations.NONE, null);
             graphBuilder.apply(graph);
             if (DEBUG) {
                 debug.dump(3, graph, "");
@@ -122,12 +123,21 @@ public class ECallInLoopDetector {
      * Scan the entire class hierarchy tree to find if it implements any interface
      * annotated with @EnclaveService
      */
+    private static Class<?> loadedClass(ResolvedJavaType type) {
+        try {
+            return Class.forName(type.toJavaName(), false, ECallInLoopDetector.class.getClassLoader());
+        } catch (ClassNotFoundException e) {
+            throw new IllegalStateException("Can't load " + type.toJavaName(), e);
+        }
+    }
+
     private static boolean isEnclaveService(ResolvedJavaType type) {
         Deque<ResolvedJavaType> workList = new ArrayDeque<>();
         workList.push(type);
         while (!workList.isEmpty()) {
             ResolvedJavaType top = workList.pop();
-            if (top.getAnnotation(EnclaveService.class) != null) {
+            // JVMCI types no longer expose java.lang.reflect annotations; go through the loaded Class.
+            if (loadedClass(top).isAnnotationPresent(EnclaveService.class)) {
                 return true;
             } else {
                 for (ResolvedJavaType anInterface : top.getInterfaces()) {

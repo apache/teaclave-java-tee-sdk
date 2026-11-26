@@ -33,7 +33,7 @@ enclave {
         // unload enclave services instance;
         public int unload_enclave_svm_service(uint64_t isolate, [in, size=len0] void* input,  size_t len0, [out, size=8] void* output, [out, size=8] size_t* len1);
         // destroy a graal isolate;
-        public int enclave_svm_isolate_destroy(uint64_t isolateThread);
+        public int enclave_svm_isolate_destroy(uint64_t isolate);
         // generate sgx enclave remote attestation report;
         public int generate_remote_attestation_report([in, size=hash_length] void* hash,  size_t hash_length, [out]sgx_report_t* ra_report);
     };

@@ -69,7 +69,8 @@ SGX_COMMON_CFLAGS := $(SGX_COMMON_FLAGS) -Wjump-misses-init -Wstrict-prototypes 
 SGX_COMMON_CXXFLAGS := $(SGX_COMMON_FLAGS) -Wnon-virtual-dtor -std=c++11
 
 TS_HOST_INCDIR = -I$(TEE_SDK_PATH)/include
-TS_HOST_CFLAGS = $(TS_HOST_INCDIR) $(SGX_COMMON_CFLAGS)
+# glibc hides POSIX types (e.g. struct addrinfo, used by sgx_stdc_ex.edl ocalls) under strict -std=c99.
+TS_HOST_CFLAGS = $(TS_HOST_INCDIR) $(SGX_COMMON_CFLAGS) -D_GNU_SOURCE
 TS_HOST_CXXFLAGS = $(SGX_COMMON_CXXFLAGS)
 TS_HOST_LDFLAGS = -L$(SGX_LIBRARY_PATH) -L$(DCAP_LIB_PATH) -Wl,-z,noexecstack -lc -l$(Urts_Library_Name) -lpthread -lsgx_ustdc_ex -lsgx_dcap_quoteverify -lsgx_dcap_ql -lsgx_quote_ex
 

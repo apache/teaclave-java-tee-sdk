@@ -41,10 +41,10 @@ typedef struct {
         fprintf(stderr, "Teaclave Java TEE SDK Error:  ");                     \
         fprintf(stderr, exception);                                            \
         fprintf(stderr, " class loading failed.\n");                           \
-        return;                                                                \
+        return 0;                                                              \
     }                                                                          \
     (*env)->ThrowNew(env, ra_class, info);                                     \
-    return;                                                                    \
+    return 0;                                                                  \
 }
 
 /*
