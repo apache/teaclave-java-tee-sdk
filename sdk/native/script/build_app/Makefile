@@ -63,7 +63,7 @@ ifeq ($(TEE_SDK), TRUE)
 	-L${JAVA_HOME}/lib/static/linux-amd64/glibc    \
 	-L${ENCLAVE_BASE_DIR}/target/enclave_workspace \
 	-fpie -ljava -lzip -lnio -lnet $(LIB_SUNEC_FLAG) -ljvm -llibchelper -lsimdsort \
-	$(TS_ENCLAVE_LDFLAGS) -Wl,-z,max-page-size=0x10000 -Wl,-z,common-page-size=0x10000 -Wl,--version-script=$(BUILD_SCRIPT_DIR)/../config/platform/tee_sdk_svm/edl/tee_sdk_enclave.lds
+	$(TS_ENCLAVE_LDFLAGS) -Wl,--wrap=pthread_create -Wl,--wrap=pthread_join -Wl,-z,max-page-size=0x10000 -Wl,-z,common-page-size=0x10000 -Wl,--version-script=$(BUILD_SCRIPT_DIR)/../config/platform/tee_sdk_svm/edl/tee_sdk_enclave.lds
 
     # create tee_sdk.conf
 	/bin/bash ${BUILD_SCRIPT_DIR}/create_tee_sdk_configure.sh ${ENCLAVE_BASE_DIR}/src/main/resources ${ENCLAVE_BASE_DIR}/target/enclave_workspace

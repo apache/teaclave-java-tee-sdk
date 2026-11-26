@@ -91,8 +91,14 @@ final class TeeSdkEnclave extends AbstractEnclave {
                     isDebuggable,
                     TeeSdkEnclaveConfigure.getInstance().getMaxEnclaveEPCMemorySizeBytes(),
                     TeeSdkEnclaveConfigure.getInstance().getMaxEnclaveThreadNum());
-        } catch (IOException e) {
-            throw new EnclaveCreatingException(e);
+        } catch (IOException | EnclaveCreatingException | RuntimeException e) {
+            // Don't leak the enclave (and its EPC) when creation fails half way.
+            try {
+                nativeDestroyEnclave(enclaveHandle);
+            } catch (EnclaveDestroyingException suppressed) {
+                e.addSuppressed(suppressed);
+            }
+            throw e instanceof EnclaveCreatingException ? (EnclaveCreatingException) e : new EnclaveCreatingException(e);
         }
     }
 
@@ -168,11 +174,10 @@ final class TeeSdkEnclave extends AbstractEnclave {
             try (MetricTraceContext trace = new MetricTraceContext(
                     this.getEnclaveInfo(),
                     MetricTraceContext.LogPrefix.METRIC_LOG_ENCLAVE_DESTROYING_PATTERN)) {
-                // interrupt enclave services' recycler firstly.
+                // interrupt enclave recycler
                 this.getEnclaveContext().getEnclaveServicesRecycler().interruptServiceRecycler();
-                // destroy svm isolate.
+                // destroy svm isolate + enclave 
                 nativeSvmDetachIsolate(enclaveHandle, isolateHandle);
-                // destroy the enclave.
                 nativeDestroyEnclave(enclaveHandle);
                 EnclaveInfoManager.getEnclaveInfoManagerInstance().removeEnclave(this);
             } catch (MetricTraceLogWriteException e) {

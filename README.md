@@ -214,6 +214,8 @@ will be compiled into a native image, and the host submodule run in a JVM enviro
 
 `TEE_SDK` mode is a hardware mode, it must run on the platform with SGX2 hardware support. Compare with `MOCK_IN_SVM` mode, the enclave submodule also will be compiled into a native image, but it will be loaded and run in sgx enclave environment. The host part will run in a JVM environment, and both the host and enclave module will run in one process.
 
+Many host threads can call into one `TEE_SDK` enclave at the same time, and enclave code can start its own threads. ECALLs and in-enclave threads running at once are bounded by the enclave's TCS count (`enclave_max_thread`). `Enclave.destroy()` waits for in-enclave threads to exit, so stop background threads before destroying the enclave.
+
 #### EMBEDDED_LIB_OS mode
 
 `EMBEDDED_LIB_OS` mode is also a hardware mode, it must run on the platform with SGX2 hardware support. Compare with `TEE_SDK` mode, the enclave submodule will be compiled into a jar file, and it will be loaded and run in an enclave with libOS Occlum, an inner alpine JVM runs based on this libOS. The host part runs in another JVM based on a normal environment. The two JVM instances co-existence and run in one process.

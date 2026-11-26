@@ -17,7 +17,10 @@
 
 #include "tee_sdk_enclave_t.h"
 #include "tee_sdk_symbol.h"
+#include <errno.h>
 #include <string.h>
+#include <sys/time.h>
+#include <unistd.h>
 
 int enable_trace_symbol_calling = 0x0;
 
@@ -162,9 +165,36 @@ int pthread_condattr_setclock() {
     return 0;
 }
 
-int pthread_cond_timedwait() {
+/* Provided by libsgx_pthread; the SGX pthread types are not visible next to the shims in this file. */
+int pthread_mutex_lock(void *mutex);
+int pthread_mutex_unlock(void *mutex);
+
+#define TIMEDWAIT_MAX_SLEEP_NS 1000000L // 1ms
+
+/*
+ * pthread_cond_timedwait shim: SGX has no timed condition wait.
+ * Used by SVM (PosixParkEvent, PthreadVMCondition) for Thread.sleep/parkNanos/wait(ms).
+ * Hence, the parameter `cond` is ignored.
+ */
+int pthread_cond_timedwait(void *cond, void *mutex, const struct timespec *abstime) {
     TRACE_SYMBOL_CALL();
-    return 0;
+    (void)cond; // ignored. Used by SVM (PosixParkEvent, PthreadVMCondition) for Thread.sleep/parkNanos/wait(ms)
+    struct timespec now;
+    long long remaining = TIMEDWAIT_MAX_SLEEP_NS;
+    // clock_gettime is an OCALL and can fail: then nap once and report a spurious wakeup
+    if (clock_gettime(CLOCK_MONOTONIC, &now) == 0) {
+        remaining = (long long)(abstime->tv_sec - now.tv_sec) * 1000000000LL + (abstime->tv_nsec - now.tv_nsec);
+        if (remaining <= 0) {
+            // deadline passed (slept for too much)
+            return ETIMEDOUT;
+        }
+    }
+    struct timespec nap = {0, remaining < TIMEDWAIT_MAX_SLEEP_NS ? (long)remaining : TIMEDWAIT_MAX_SLEEP_NS};
+    // release lock and nap
+    pthread_mutex_unlock(mutex);
+    nanosleep(&nap, NULL);
+    pthread_mutex_lock(mutex);
+    return 0; // report spurious wakeup
 }
 
 int pthread_getattr_np() {

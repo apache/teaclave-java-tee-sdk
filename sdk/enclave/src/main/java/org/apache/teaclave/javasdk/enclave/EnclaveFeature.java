@@ -112,6 +112,8 @@ public class EnclaveFeature implements Feature {
         ImageSingletons.add(UnloadServiceInvoker.class, new UnloadServiceInvoker());
         ImageSingletons.lookup(RuntimeClassInitializationSupport.class).initializeAtBuildTime("org.apache.teaclave.javasdk.enclave.EnclavePrologue",
                 "Prologue class should be initialize at build time.");
+        ImageSingletons.lookup(RuntimeClassInitializationSupport.class).initializeAtBuildTime("org.apache.teaclave.javasdk.enclave.NativeEnclaveRandom",
+                "NativeEnclaveRandom holds an @CFunction declaration and must be initialized at build time.");
 
         FeatureImpl.DuringSetupAccessImpl config = (FeatureImpl.DuringSetupAccessImpl) access;
         RuntimeSerialization.register(ConfidentialComputingException.class, RuntimeException.class,
