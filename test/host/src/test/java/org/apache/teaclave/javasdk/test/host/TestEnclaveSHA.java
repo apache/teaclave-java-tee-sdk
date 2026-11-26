@@ -17,23 +17,32 @@
 
 package org.apache.teaclave.javasdk.test.host;
 
-import org.apache.teaclave.javasdk.host.Enclave;
-import org.apache.teaclave.javasdk.host.EnclaveFactory;
-import org.apache.teaclave.javasdk.host.EnclaveType;
-import org.apache.teaclave.javasdk.test.common.SHAService;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.math.BigInteger;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Iterator;
+import java.util.concurrent.TimeUnit;
+import org.apache.teaclave.javasdk.host.Enclave;
+import org.apache.teaclave.javasdk.host.EnclaveFactory;
+import org.apache.teaclave.javasdk.host.EnclaveType;
+import org.apache.teaclave.javasdk.test.common.SHAService;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
-import static org.junit.jupiter.api.Assertions.*;
-
+@Timeout(
+    value = 30,
+    unit = TimeUnit.SECONDS,
+    threadMode = Timeout.ThreadMode.SEPARATE_THREAD
+)
 public class TestEnclaveSHA {
-    private String encryptSHA(String plaintext, String SHAType) throws NoSuchAlgorithmException {
+
+    private String encryptSHA(String plaintext, String SHAType)
+        throws NoSuchAlgorithmException {
         MessageDigest md = MessageDigest.getInstance(SHAType);
         byte[] messageDigest = md.digest(plaintext.getBytes());
         BigInteger no = new BigInteger(1, messageDigest);
@@ -44,22 +53,26 @@ public class TestEnclaveSHA {
         return hashText.toString();
     }
 
-    @Before
-    public final void before() { System.out.println("enter test case: " + this.getClass().getName()); }
+    @BeforeEach
+    final void before() {
+        System.out.println("enter test case: " + this.getClass().getName());
+    }
 
-    @After
-    public final void after() { System.out.println("exit test case: " + this.getClass().getName()); }
+    @AfterEach
+    final void after() {
+        System.out.println("exit test case: " + this.getClass().getName());
+    }
 
-    @Test
-    public void testEnclaveSHA() throws Exception {
+    @ParameterizedTest
+    @EnumSource(
+        value = EnclaveType.class,
+        mode = EnumSource.Mode.EXCLUDE,
+        names = { "NONE", "EMBEDDED_LIB_OS" }
+    )
+    void testEnclaveSHA(EnclaveType type) throws Exception {
         String plaintext = "Hello World!!!";
-        EnclaveType[] types = new EnclaveType[]{
-                EnclaveType.MOCK_IN_JVM,
-                EnclaveType.MOCK_IN_SVM,
-                EnclaveType.TEE_SDK};
-
-        for (EnclaveType type : types) {
-            Enclave enclave = EnclaveFactory.create(type);
+        Enclave enclave = EnclaveFactory.create(type);
+        try {
             assertNotNull(enclave);
             Iterator<SHAService> userServices = enclave.load(SHAService.class);
             assertNotNull(userServices);
@@ -69,6 +82,7 @@ public class TestEnclaveSHA {
             assertEquals(encryptSHA(plaintext, "SHA-384"), result);
             result = service.encryptPlaintext(plaintext, "SHA-512");
             assertEquals(encryptSHA(plaintext, "SHA-512"), result);
+        } finally {
             enclave.destroy();
         }
     }

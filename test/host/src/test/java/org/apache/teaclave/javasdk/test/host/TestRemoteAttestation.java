@@ -17,28 +17,57 @@
 
 package org.apache.teaclave.javasdk.test.host;
 
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.Random;
+import java.util.concurrent.TimeUnit;
 import org.apache.teaclave.javasdk.host.*;
 import org.apache.teaclave.javasdk.host.exception.EnclaveCreatingException;
 import org.apache.teaclave.javasdk.host.exception.EnclaveDestroyingException;
 import org.apache.teaclave.javasdk.host.exception.RemoteAttestationException;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
-import java.util.Random;
-
-import static org.junit.jupiter.api.Assertions.*;
-
+@Timeout(
+    value = 30,
+    unit = TimeUnit.SECONDS,
+    threadMode = Timeout.ThreadMode.SEPARATE_THREAD
+)
 public class TestRemoteAttestation {
 
-    private void remoteAttestation(EnclaveType type) throws EnclaveCreatingException, RemoteAttestationException, EnclaveDestroyingException {
+    @BeforeEach
+    final void before() {
+        System.out.println("enter test case: " + this.getClass().getName());
+    }
+
+    @AfterEach
+    final void after() {
+        System.out.println("exit test case: " + this.getClass().getName());
+    }
+
+    @Disabled(
+        "Remote attestation requires Intel PCS with a reachable domain + valid PCK cert; " +
+            "our domain is no longer registered, so the SGX QE returns 0xe040 " +
+            "(p_sgx_get_quote_config). Re-enable once attestation infra is restored."
+    )
+    @ParameterizedTest
+    @EnumSource(value = EnclaveType.class, names = { "TEE_SDK" })
+    void testRemoteAttestation(EnclaveType type) throws Exception {
+        Enclave enclave = EnclaveFactory.create(type);
         try {
-            Enclave enclave = EnclaveFactory.create(type);
             assertNotNull(enclave);
             byte[] userData = new byte[64];
             new Random().nextBytes(userData);
 
-            SGXAttestationReport report = (SGXAttestationReport) RemoteAttestation.generateAttestationReport(enclave, userData);
+            SGXAttestationReport report =
+                (SGXAttestationReport) RemoteAttestation.generateAttestationReport(
+                    enclave,
+                    userData
+                );
             assertEquals(report.getEnclaveType(), type);
             assertNotNull(report.getQuote());
             assertEquals(0, RemoteAttestation.verifyAttestationReport(report));
@@ -46,22 +75,8 @@ public class TestRemoteAttestation {
             assertNotNull(report.getMeasurementSigner());
             assertNotNull(report.getUserData());
             assertArrayEquals(userData, report.getUserData());
+        } finally {
             enclave.destroy();
-        } catch (Exception e) {
-            e.printStackTrace();
         }
-
-    }
-
-    @Before
-    public final void before() { System.out.println("enter test case: " + this.getClass().getName()); }
-
-    @After
-    public final void after() { System.out.println("exit test case: " + this.getClass().getName()); }
-
-    @Test
-    public void testRemoteAttestation() throws Exception {
-        remoteAttestation(EnclaveType.TEE_SDK);
-        // remoteAttestation(EnclaveType.EMBEDDED_LIB_OS);
     }
 }
