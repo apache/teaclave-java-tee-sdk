@@ -142,8 +142,6 @@ JavaEnclave_TeeSDKSVMNativeSvmAttachIsolate(JNIEnv *env, jobject obj, jlong encl
     jclass enclave_class = (*env)->GetObjectClass(env, obj);
     // set isolate back to isolateHandle field.
     set_long_field_value(env, enclave_class, obj, "isolateHandle", (jlong)isolate);
-    // set isolateThread back to isolateThreadHandle field.
-    set_long_field_value(env, enclave_class, obj, "isolateThreadHandle", (jlong)isolateThread);
 
     return ret;
 }
@@ -176,9 +174,9 @@ JavaEnclave_TeeSDKSVMNativeUnloadService(JNIEnv *env, jobject obj, jlong enclave
 }
 
 JNIEXPORT jint JNICALL
-JavaEnclave_TeeSDKSVMNativeSvmDetachIsolate(JNIEnv *env, jobject obj, jlong enclave_handler, jlong isolate_thread_handler) {
+JavaEnclave_TeeSDKSVMNativeSvmDetachIsolate(JNIEnv *env, jobject obj, jlong enclave_handler, jlong isolate_handler) {
     int ret = 0;
-    enclave_svm_isolate_destroy((sgx_enclave_id_t)enclave_handler, &ret, (uint64_t)isolate_thread_handler);
+    enclave_svm_isolate_destroy((sgx_enclave_id_t)enclave_handler, &ret, (uint64_t)isolate_handler);
     if (ret != 0) {
         THROW_EXCEPTION(env, ENCLAVE_DESTROYING_EXCEPTION, "isolate destroy native call failed.")
     }

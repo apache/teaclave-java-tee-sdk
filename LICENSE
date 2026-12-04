@@ -206,9 +206,32 @@ This product bundles various third-party components under other open source
 licenses. This section summarizes those components and their licenses. See
 licenses/ for text of these licenses.
 
-BSD 2-Clause License
+BSD 3-Clause License (Intel Corporation, licenses/LICENSE-sgx-sdk.txt)
 -----------
-Intel SGX SDK(Branch: stdc_ex)
+Intel SGX SDK (linux-sgx tag stdc_ex_1.0, confidential-computing.sgx.sdk tag sgx_2.30):
+third-party-libs/sgx-stdc-ex/sgx_stdc_ex.edl
+third-party-libs/sgx-stdc-ex/internal/*
+third-party-libs/sgx-stdc-ex/include/sched.h
+third-party-libs/sgx-stdc-ex/include/sys/{file,mman,poll,select,socket}.h
+third-party-libs/sgx-stdc-ex/tlibc_ex/{dirent,epoll,mount,pwd,stdlib,unistd,utsname}.c
+third-party-libs/sgx-stdc-ex/ulibc_ex/u_{dirent,mount,stdlib,unistd,utsname}.c
+
+BSD 3-Clause License (The Regents of the University of California, licenses/LICENSE-bsd-ucb.txt)
+-----------
+BSD libc headers, as shipped in the Intel SGX SDK trusted libc:
+third-party-libs/sgx-stdc-ex/include/{stdio,stdlib,unistd}.h
+third-party-libs/sgx-stdc-ex/include/sys/types.h
+
+MIT License (Open Enclave SDK contributors, licenses/LICENSE-openenclave.txt)
+-----------
+Open Enclave SDK, as shipped in the Intel SGX SDK stdc_ex layer:
+third-party-libs/sgx-stdc-ex/include/{declarations,dirent,fcntl,grp,netdb,pwd}.h
+third-party-libs/sgx-stdc-ex/include/bits/*
+third-party-libs/sgx-stdc-ex/include/netinet/in.h
+third-party-libs/sgx-stdc-ex/include/sys/{epoll,mount,stat,syscall,time,uio,utsname}.h
+third-party-libs/sgx-stdc-ex/include/sys/bits/*
+third-party-libs/sgx-stdc-ex/tlibc_ex/{fcntl,mman,socket,stdio,syscall}.c
+third-party-libs/sgx-stdc-ex/ulibc_ex/u_{epoll,fcntl,socket,stdio}.c
 
 GPLv2.0 License with the "Classpath" Exception
 -----------

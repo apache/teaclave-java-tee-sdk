@@ -17,11 +17,12 @@
 
 package org.apache.teaclave.javasdk.thirdpartylibs.bouncycatsle;
 
-import com.oracle.svm.core.option.HostedOptionKey;
-import org.graalvm.compiler.options.Option;
-import org.graalvm.compiler.options.OptionType;
+import com.oracle.svm.shared.option.HostedOptionKey;
+import jdk.graal.compiler.options.Option;
+import jdk.graal.compiler.options.OptionStability;
+import jdk.graal.compiler.options.OptionType;
 
 public class BCOptions {
-    @Option(help = "When true, register the org.bouncycastle.jce.provider.BouncyCastleProvider.", type = OptionType.User)//
+    @Option(help = "When true, register the org.bouncycastle.jce.provider.BouncyCastleProvider.", type = OptionType.User, stability = OptionStability.STABLE)
     public static final HostedOptionKey<Boolean> RegisterBCProvider = new HostedOptionKey<>(true);
 }

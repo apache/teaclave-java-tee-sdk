@@ -29,7 +29,7 @@
                 <configuration>
                     <compilerArgs>
                         <arg>--add-modules</arg>
-                        <arg>jdk.internal.vm.ci,jdk.internal.vm.compiler</arg>
+                        <arg>jdk.internal.vm.ci,jdk.graal.compiler,jdk.graal.compiler.options</arg>
                         <arg>--add-exports</arg>
                         <arg>jdk.internal.vm.ci/jdk.vm.ci.meta=ALL-UNNAMED</arg>
                         <arg>--add-exports</arg>
@@ -39,33 +39,33 @@
                         <arg>--add-exports</arg>
                         <arg>java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED</arg>
                         <arg>--add-exports</arg>
-                        <arg>jdk.internal.vm.compiler/org.graalvm.compiler.options=ALL-UNNAMED</arg>
+                        <arg>jdk.graal.compiler.options/jdk.graal.compiler.options=ALL-UNNAMED</arg>
                         <arg>--add-exports</arg>
-                        <arg>jdk.internal.vm.compiler/org.graalvm.compiler.debug=ALL-UNNAMED</arg>
+                        <arg>jdk.graal.compiler/jdk.graal.compiler.debug=ALL-UNNAMED</arg>
                         <arg>--add-exports</arg>
-                        <arg>jdk.internal.vm.compiler/org.graalvm.compiler.hotspot=ALL-UNNAMED</arg>
+                        <arg>jdk.graal.compiler/jdk.graal.compiler.hotspot=ALL-UNNAMED</arg>
                         <arg>--add-exports</arg>
-                        <arg>jdk.internal.vm.compiler/org.graalvm.compiler.nodes=ALL-UNNAMED</arg>
+                        <arg>jdk.graal.compiler/jdk.graal.compiler.nodes=ALL-UNNAMED</arg>
                         <arg>--add-exports</arg>
                         <arg>jdk.internal.vm.ci/jdk.vm.ci.runtime=ALL-UNNAMED</arg>
                         <arg>--add-exports</arg>
-                        <arg>jdk.internal.vm.compiler/org.graalvm.compiler.printer=ALL-UNNAMED</arg>
+                        <arg>jdk.graal.compiler/jdk.graal.compiler.printer=ALL-UNNAMED</arg>
                         <arg>--add-exports</arg>
-                        <arg>jdk.internal.vm.compiler/org.graalvm.compiler.nodes.graphbuilderconf=ALL-UNNAMED</arg>
+                        <arg>jdk.graal.compiler/jdk.graal.compiler.nodes.graphbuilderconf=ALL-UNNAMED</arg>
                         <arg>--add-exports</arg>
-                        <arg>jdk.internal.vm.compiler/org.graalvm.compiler.phases=ALL-UNNAMED</arg>
+                        <arg>jdk.graal.compiler/jdk.graal.compiler.phases=ALL-UNNAMED</arg>
                         <arg>--add-exports</arg>
-                        <arg>jdk.internal.vm.compiler/org.graalvm.compiler.java=ALL-UNNAMED</arg>
+                        <arg>jdk.graal.compiler/jdk.graal.compiler.java=ALL-UNNAMED</arg>
                         <arg>--add-exports</arg>
-                        <arg>jdk.internal.vm.compiler/org.graalvm.compiler.graph.iterators=ALL-UNNAMED</arg>
+                        <arg>jdk.graal.compiler/jdk.graal.compiler.graph.iterators=ALL-UNNAMED</arg>
                         <arg>--add-exports</arg>
-                        <arg>jdk.internal.vm.compiler/org.graalvm.compiler.graph=ALL-UNNAMED</arg>
+                        <arg>jdk.graal.compiler/jdk.graal.compiler.graph=ALL-UNNAMED</arg>
                         <arg>--add-exports</arg>
-                        <arg>jdk.internal.vm.compiler/org.graalvm.compiler.core.common=ALL-UNNAMED</arg>
+                        <arg>jdk.graal.compiler/jdk.graal.compiler.core.common=ALL-UNNAMED</arg>
                         <arg>--add-exports</arg>
-                        <arg>jdk.internal.vm.compiler/org.graalvm.compiler.nodes.java=ALL-UNNAMED</arg>
+                        <arg>jdk.graal.compiler/jdk.graal.compiler.nodes.java=ALL-UNNAMED</arg>
                         <arg>--add-exports</arg>
-                        <arg>jdk.internal.vm.compiler/org.graalvm.compiler.nodes.cfg=ALL-UNNAMED</arg>
+                        <arg>jdk.graal.compiler/jdk.graal.compiler.nodes.cfg=ALL-UNNAMED</arg>
                     </compilerArgs>
                 </configuration>
             </plugin>
@@ -73,23 +73,24 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <argLine>-XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCI
-                        --add-modules jdk.internal.vm.ci
+                    <!-- The detector drives the Java Graal compiler (jargraal); GraalVM defaults to libgraal. -->
+                    <argLine>-XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCI -XX:-UseJVMCINativeLibrary
+                        --add-modules jdk.internal.vm.ci,jdk.graal.compiler,jdk.graal.compiler.options
                         --add-exports=jdk.internal.vm.ci/jdk.vm.ci.hotspot=ALL-UNNAMED
                         --add-exports=jdk.internal.vm.ci/jdk.vm.ci.meta=ALL-UNNAMED
-                        --add-exports=jdk.internal.vm.compiler/org.graalvm.compiler.debug=ALL-UNNAMED
-                        --add-exports=jdk.internal.vm.compiler/org.graalvm.compiler.hotspot=ALL-UNNAMED
-                        --add-exports=jdk.internal.vm.compiler/org.graalvm.compiler.nodes=ALL-UNNAMED
+                        --add-exports=jdk.graal.compiler/jdk.graal.compiler.debug=ALL-UNNAMED
+                        --add-exports=jdk.graal.compiler/jdk.graal.compiler.hotspot=ALL-UNNAMED
+                        --add-exports=jdk.graal.compiler/jdk.graal.compiler.nodes=ALL-UNNAMED
                         --add-exports=jdk.internal.vm.ci/jdk.vm.ci.runtime=ALL-UNNAMED
-                        --add-exports=jdk.internal.vm.compiler/org.graalvm.compiler.nodes.graphbuilderconf=ALL-UNNAMED
-                        --add-exports=jdk.internal.vm.compiler/org.graalvm.compiler.phases=ALL-UNNAMED
-                        --add-exports=jdk.internal.vm.compiler/org.graalvm.compiler.java=ALL-UNNAMED
-                        --add-exports=jdk.internal.vm.compiler/org.graalvm.compiler.graph.iterators=ALL-UNNAMED
-                        --add-exports=jdk.internal.vm.compiler/org.graalvm.compiler.options=ALL-UNNAMED
-                        --add-exports=jdk.internal.vm.compiler/org.graalvm.compiler.graph=ALL-UNNAMED
-                        --add-exports=jdk.internal.vm.compiler/org.graalvm.compiler.core.common=ALL-UNNAMED
-                        --add-exports=jdk.internal.vm.compiler/org.graalvm.compiler.nodes.java=ALL-UNNAMED
-                        --add-exports=jdk.internal.vm.compiler/org.graalvm.compiler.nodes.cfg=ALL-UNNAMED
+                        --add-exports=jdk.graal.compiler/jdk.graal.compiler.nodes.graphbuilderconf=ALL-UNNAMED
+                        --add-exports=jdk.graal.compiler/jdk.graal.compiler.phases=ALL-UNNAMED
+                        --add-exports=jdk.graal.compiler/jdk.graal.compiler.java=ALL-UNNAMED
+                        --add-exports=jdk.graal.compiler/jdk.graal.compiler.graph.iterators=ALL-UNNAMED
+                        --add-exports=jdk.graal.compiler.options/jdk.graal.compiler.options=ALL-UNNAMED
+                        --add-exports=jdk.graal.compiler/jdk.graal.compiler.graph=ALL-UNNAMED
+                        --add-exports=jdk.graal.compiler/jdk.graal.compiler.core.common=ALL-UNNAMED
+                        --add-exports=jdk.graal.compiler/jdk.graal.compiler.nodes.java=ALL-UNNAMED
+                        --add-exports=jdk.graal.compiler/jdk.graal.compiler.nodes.cfg=ALL-UNNAMED
                     </argLine>
                 </configuration>
 

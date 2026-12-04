@@ -1,2 +1,47 @@
 [
+  { "name": "org.apache.teaclave.javasdk.common.EnclaveInvocationContext" },
+  { "name": "org.apache.teaclave.javasdk.common.EnclaveInvocationResult" },
+  { "name": "org.apache.teaclave.javasdk.common.ServiceHandler" },
+  { "name": "[Lorg.apache.teaclave.javasdk.common.ServiceHandler;" },
+
+  { "name": "java.lang.String" },
+  { "name": "java.lang.Number" },
+  { "name": "java.lang.Long" },
+  { "name": "java.lang.Integer" },
+  { "name": "java.lang.Boolean" },
+
+  { "name": "java.lang.Throwable" },
+  { "name": "java.lang.Error" },
+  { "name": "java.lang.Exception" },
+  { "name": "java.lang.RuntimeException" },
+  { "name": "java.io.IOException" },
+  { "name": "java.io.ObjectStreamException" },
+  { "name": "java.io.NotSerializableException" },
+  { "name": "java.io.StreamCorruptedException" },
+  { "name": "java.lang.ClassCastException" },
+  { "name": "java.lang.reflect.InvocationTargetException" },
+  { "name": "java.lang.NullPointerException" },
+  { "name": "java.lang.IllegalArgumentException" },
+  { "name": "java.lang.IllegalStateException" },
+  { "name": "java.lang.AssertionError" },
+  { "name": "java.lang.VirtualMachineError" },
+  { "name": "java.lang.OutOfMemoryError" },
+  { "name": "java.lang.StackOverflowError" },
+  { "name": "java.lang.InternalError" },
+
+  { "name": "java.lang.StackTraceElement" },
+  { "name": "[Ljava.lang.StackTraceElement;" },
+
+  { "name": "java.util.ArrayList" },
+  { "name": "java.util.HashMap" },
+  { "name": "java.util.LinkedHashMap" },
+  { "name": "java.util.HashSet" },
+  { "name": "java.util.LinkedHashSet" },
+
+  { "name": "java.util.Arrays$ArrayList" },
+  { "name": "java.util.Collections$EmptyList" },
+  { "name": "java.util.Collections$EmptySet" },
+  { "name": "java.util.Collections$EmptyMap" },
+  { "name": "java.util.Collections$SingletonList" },
+  { "name": "java.util.Collections$SingletonMap" }
 ]

@@ -23,9 +23,6 @@
     <artifactId>enclave</artifactId>
     <packaging>jar</packaging>
     <name>JavaEnclave-Enclave</name>
-    <properties>
-        <graal.version>22.2.0</graal.version>
-    </properties>
     <profiles>
         <profile>
             <id>native</id>
@@ -39,16 +36,14 @@
                             <execution>
                                 <id>build-native</id>
                                 <goals>
-                                    <goal>build</goal>
+                                    <goal>compile-no-fork</goal>
                                 </goals>
                                 <configuration>
                                     <imageName>libsvm_enclave_sdk</imageName>
+                                    <outputDirectory>${project.build.directory}/svm-output</outputDirectory>
                                     <buildArgs>
                                         <buildArg>--shared</buildArg>
-                                        <buildArg>--no-fallback</buildArg>
                                         <buildArg>-H:+RunInEnclave</buildArg>
-                                        <buildArg>-H:OutputRelocatableImage=.</buildArg>
-                                        <buildArg>-H:Path=svm-output</buildArg>
                                     </buildArgs>
                                 </configuration>
                                 <phase>package</phase>
@@ -60,7 +55,6 @@
                                 </goals>
                                 <configuration>
                                     <buildArgs>
-                                        <buildArg>--no-fallback</buildArg>
                                         <buildArg>-H:+RunInEnclave</buildArg>
                                     </buildArgs>
                                 </configuration>
@@ -102,7 +96,7 @@
                 <configuration>
                     <compilerArgs>
                         <arg>--add-modules</arg>
-                        <arg>jdk.internal.vm.ci,jdk.internal.vm.compiler,jdk.crypto.ec</arg>
+                        <arg>jdk.internal.vm.ci,jdk.graal.compiler,jdk.graal.compiler.options</arg>
                         <arg>--add-exports</arg>
                         <arg>jdk.internal.vm.ci/jdk.vm.ci.meta=ALL-UNNAMED</arg>
                         <arg>--add-exports</arg>
@@ -110,24 +104,26 @@
                         <arg>--add-exports</arg>
                         <arg>jdk.internal.vm.ci/jdk.vm.ci.code=ALL-UNNAMED</arg>
                         <arg>--add-exports</arg>
-                        <arg>jdk.internal.vm.compiler/org.graalvm.compiler.serviceprovider=ALL-UNNAMED</arg>
+                        <arg>jdk.graal.compiler.options/jdk.graal.compiler.options=ALL-UNNAMED</arg>
                         <arg>--add-exports</arg>
-                        <arg>jdk.internal.vm.compiler/org.graalvm.compiler.options=ALL-UNNAMED</arg>
+                        <arg>jdk.graal.compiler/jdk.graal.compiler.nodes.spi=ALL-UNNAMED</arg>
                         <arg>--add-exports</arg>
-                        <arg>jdk.internal.vm.compiler/org.graalvm.compiler.word=ALL-UNNAMED</arg>
+                        <arg>org.graalvm.nativeimage/com.oracle.svm.core.annotate=ALL-UNNAMED</arg>
                         <arg>--add-exports</arg>
-                        <arg>jdk.crypto.ec/sun.security.ec=ALL-UNNAMED</arg>
+                        <arg>org.graalvm.nativeimage/org.graalvm.nativeimage.impl=ALL-UNNAMED</arg>
+                        <arg>--add-exports</arg>
+                        <arg>java.base/sun.security.ec=ALL-UNNAMED</arg>
                     </compilerArgs>
                     <!--OptionProcessor can automatically generate OptionDescriptor classes at javac time-->
                     <annotationProcessorPaths>
                         <path>
                             <groupId>org.graalvm.compiler</groupId>
                             <artifactId>graal-processor</artifactId>
-                            <version>${graal.version}</version>
+                            <version>${graalvm.version}</version>
                         </path>
                     </annotationProcessorPaths>
                     <annotationProcessors>
-                        <annotationProcessor>org.graalvm.compiler.options.processor.OptionProcessor</annotationProcessor>
+                        <annotationProcessor>jdk.graal.compiler.options.processor.OptionProcessor</annotationProcessor>
                     </annotationProcessors>
                 </configuration>
             </plugin>
@@ -155,21 +151,23 @@
                     <doclint>none</doclint>
                     <additionalJOptions>
                         <additionalJOption>--add-modules</additionalJOption>
-                        <additionalJOption>jdk.internal.vm.ci,jdk.internal.vm.compiler,jdk.crypto.ec</additionalJOption>
+                        <additionalJOption>jdk.internal.vm.ci,jdk.graal.compiler,jdk.graal.compiler.options</additionalJOption>
+                        <additionalJOption>--add-exports</additionalJOption>
+                        <additionalJOption>jdk.internal.vm.ci/jdk.vm.ci.meta=ALL-UNNAMED</additionalJOption>
                         <additionalJOption>--add-exports</additionalJOption>
                         <additionalJOption>jdk.internal.vm.ci/jdk.vm.ci.amd64=ALL-UNNAMED</additionalJOption>
                         <additionalJOption>--add-exports</additionalJOption>
                         <additionalJOption>jdk.internal.vm.ci/jdk.vm.ci.code=ALL-UNNAMED</additionalJOption>
                         <additionalJOption>--add-exports</additionalJOption>
-                        <additionalJOption>jdk.internal.vm.ci/jdk.vm.ci.meta=ALL-UNNAMED</additionalJOption>
+                        <additionalJOption>jdk.graal.compiler.options/jdk.graal.compiler.options=ALL-UNNAMED</additionalJOption>
                         <additionalJOption>--add-exports</additionalJOption>
-                        <additionalJOption>jdk.internal.vm.compiler/org.graalvm.compiler.serviceprovider=ALL-UNNAMED</additionalJOption>
+                        <additionalJOption>jdk.graal.compiler/jdk.graal.compiler.nodes.spi=ALL-UNNAMED</additionalJOption>
                         <additionalJOption>--add-exports</additionalJOption>
-                        <additionalJOption>jdk.internal.vm.compiler/org.graalvm.compiler.options=ALL-UNNAMED</additionalJOption>
+                        <additionalJOption>org.graalvm.nativeimage/com.oracle.svm.core.annotate=ALL-UNNAMED</additionalJOption>
                         <additionalJOption>--add-exports</additionalJOption>
-                        <additionalJOption>jdk.internal.vm.compiler/org.graalvm.compiler.word=ALL-UNNAMED</additionalJOption>
+                        <additionalJOption>org.graalvm.nativeimage/org.graalvm.nativeimage.impl=ALL-UNNAMED</additionalJOption>
                         <additionalJOption>--add-exports</additionalJOption>
-                        <additionalJOption>jdk.crypto.ec/sun.security.ec=ALL-UNNAMED</additionalJOption>
+                        <additionalJOption>java.base/sun.security.ec=ALL-UNNAMED</additionalJOption>
                     </additionalJOptions>
                 </configuration>
                 <version>3.2.0</version>
@@ -185,7 +183,7 @@
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
-                <version>0.8.3</version>
+                <version>${jacoco.version}</version>
                 <configuration>
                     <includes>
                         <include>org/apache/teaclave/javasdk/enclave/**/*</include>
@@ -218,19 +216,39 @@
     </build>
     <dependencies>
         <dependency>
-            <groupId>org.graalvm.sdk</groupId>
-            <artifactId>graal-sdk</artifactId>
-            <version>${graal.version}</version>
+            <groupId>org.graalvm.nativeimage</groupId>
+            <artifactId>svm</artifactId>
+            <version>${graalvm.version}</version>
+            <scope>system</scope>
+            <systemPath>${graalvm.builder}/svm.jar</systemPath>
         </dependency>
         <dependency>
             <groupId>org.graalvm.nativeimage</groupId>
-            <artifactId>svm</artifactId>
-            <version>${graal.version}</version>
+            <artifactId>svm-shared</artifactId>
+            <version>${graalvm.version}</version>
+            <scope>system</scope>
+            <systemPath>${graalvm.builder}/svm-shared.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>org.graalvm.nativeimage</groupId>
+            <artifactId>svm-guest-staging</artifactId>
+            <version>${graalvm.version}</version>
+            <scope>system</scope>
+            <systemPath>${graalvm.builder}/svm-guest-staging.jar</systemPath>
         </dependency>
         <dependency>
             <groupId>org.graalvm.nativeimage</groupId>
             <artifactId>pointsto</artifactId>
-            <version>${graal.version}</version>
+            <version>${graalvm.version}</version>
+            <scope>system</scope>
+            <systemPath>${graalvm.builder}/pointsto.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>org.graalvm.nativeimage</groupId>
+            <artifactId>native-image-base</artifactId>
+            <version>${graalvm.version}</version>
+            <scope>system</scope>
+            <systemPath>${graalvm.builder}/native-image-base.jar</systemPath>
         </dependency>
         <dependency>
             <groupId>org.jacoco</groupId>

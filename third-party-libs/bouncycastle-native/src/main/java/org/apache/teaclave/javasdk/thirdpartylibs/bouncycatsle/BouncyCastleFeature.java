@@ -17,10 +17,9 @@
 
 package org.apache.teaclave.javasdk.thirdpartylibs.bouncycatsle;
 
-import com.oracle.svm.core.annotate.AutomaticFeature;
 import com.oracle.svm.core.configure.ConfigurationFiles;
-import com.oracle.svm.core.option.HostedOptionValues;
-import com.oracle.svm.core.util.VMError;
+import com.oracle.svm.shared.option.HostedOptionValues;
+import com.oracle.svm.shared.util.VMError;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.graalvm.collections.EconomicMap;
 import org.graalvm.nativeimage.ImageSingletons;
@@ -39,9 +38,8 @@ import static org.apache.teaclave.javasdk.thirdpartylibs.bouncycatsle.BCOptions.
 
 /**
  * This feature set the configurations, class initialization states and necessary providers to support building native
- * image with BouncyCastle libraries.
+ * image with BouncyCastle libraries. Registered through {@code --features} in this jar's {@code native-image.properties}.
  */
-@AutomaticFeature
 public class BouncyCastleFeature implements Feature {
     private static final String PATH_FORMAT = "configs/%s/%s/%s-config.json";
     private static final List<String> BC_MODULES = Arrays.asList("pg", "prov", "pkix", "core", "tls", "util", "mail");
@@ -102,7 +100,7 @@ public class BouncyCastleFeature implements Feature {
     }
 
     private static EconomicMap getOptionsMap() {
-        return (EconomicMap) HostedOptionValues.singleton().getMap();
+        return (EconomicMap) HostedOptionValues.singleton().get().getMap();
     }
 
     @Override

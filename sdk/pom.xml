@@ -78,12 +78,22 @@
         <url>https://github.com/apache/incubator-teaclave-java-tee-sdk/issues</url>
     </issueManagement>
     <properties>
-        <maven.compiler.source>11</maven.compiler.source>
-        <maven.compiler.target>11</maven.compiler.target>
+        <!-- source/target rather than release: javac rejects add-exports of system modules under release, and the
+             enclave module needs those for the GraalVM builder internals. -->
+        <maven.compiler.source>25</maven.compiler.source>
+        <maven.compiler.target>25</maven.compiler.target>
+        <!-- JDK 23+ no longer runs annotation processors found on the classpath (e.g. @AutoService) by default. -->
+        <maven.compiler.proc>full</maven.compiler.proc>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <org.apache.teaclave.javasdk.platform>MOCK_IN_SVM:TEE_SDK</org.apache.teaclave.javasdk.platform>
-        <surefire.version>3.0.0-M5</surefire.version>
-        <svm.maven.version>0.9.13</svm.maven.version>
+        <surefire.version>3.6.1</surefire.version>
+        <jacoco.version>0.8.16</jacoco.version>
+        <svm.maven.version>1.1.20</svm.maven.version>
+        <!-- GraalVM CE innovation releases have no matching svm artifact on Maven Central, so the builder jars are
+             taken from the GraalVM installation itself (GRAALVM_HOME, set by the devcontainer/CI image). -->
+        <graalvm.version>25.6.5.1</graalvm.version>
+        <graalvm.home>${env.GRAALVM_HOME}</graalvm.home>
+        <graalvm.builder>${graalvm.home}/lib/svm/builder</graalvm.builder>
     </properties>
     <dependencyManagement>
         <dependencies>
@@ -92,6 +102,13 @@
                 <artifactId>commons-compress</artifactId>
                 <version>1.26.0</version>
             </dependency>
+            <dependency>
+                <groupId>org.graalvm.sdk</groupId>
+                <artifactId>nativeimage</artifactId>
+                <version>${graalvm.version}</version>
+                <scope>provided</scope>
+            </dependency>
+
             <dependency>
                 <groupId>org.json</groupId>
                 <artifactId>json</artifactId>
@@ -115,7 +132,7 @@
             <dependency>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
-                <version>0.8.3</version>
+                <version>${jacoco.version}</version>
                 <scope>test</scope>
             </dependency>
             <dependency>
@@ -162,11 +179,7 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-compiler-plugin</artifactId>
-                    <version>3.8.1</version>
-                    <configuration>
-                        <source>11</source>
-                        <target>11</target>
-                    </configuration>
+                    <version>3.16.0</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>

@@ -26,7 +26,7 @@
     <name>Test-Enclave</name>
     <url></url>
     <properties>
-        <svm.maven.version>0.9.13</svm.maven.version>
+        <svm.maven.version>1.1.20</svm.maven.version>
         <org.apache.teaclave.javasdk.enclave.privatePem.path></org.apache.teaclave.javasdk.enclave.privatePem.path>
     </properties>
     <profiles>
@@ -41,29 +41,15 @@
                         <extensions>true</extensions>
                         <executions>
                             <execution>
-                                <id>test-native</id>
-                                <goals>
-                                    <goal>test</goal>
-                                </goals>
-                                <configuration>
-                                    <buildArgs>
-                                        <buildArg>--no-fallback</buildArg>
-                                    </buildArgs>
-                                </configuration>
-                                <phase>test</phase>
-                            </execution>
-                            <execution>
                                 <id>build-native</id>
                                 <goals>
-                                    <goal>build</goal>
+                                    <goal>compile-no-fork</goal>
                                 </goals>
                                 <configuration>
                                     <imageName>lib_mock_svm_load</imageName>
+                                    <outputDirectory>${project.build.directory}/svm-output</outputDirectory>
                                     <buildArgs>
                                         <buildArg>--shared</buildArg>
-                                        <buildArg>--no-fallback</buildArg>
-                                        <buildArg>-H:Path=svm-output</buildArg>
-                                        <buildArg>-H:ReflectionConfigurationFiles=${project.basedir}/target/native/agent-output/test/reflect-config.json</buildArg>
                                     </buildArgs>
                                 </configuration>
                                 <phase>package</phase>
@@ -71,16 +57,14 @@
                             <execution>
                                 <id>build-native-tee</id>
                                 <goals>
-                                    <goal>build</goal>
+                                    <goal>compile-no-fork</goal>
                                 </goals>
                                 <configuration>
                                     <imageName>lib_tee_sdk_svm_load</imageName>
+                                    <outputDirectory>${project.build.directory}/svm-output</outputDirectory>
                                     <buildArgs>
                                         <buildArg>--shared</buildArg>
-                                        <buildArg>--no-fallback</buildArg>
-                                        <buildArg>-H:Path=svm-output</buildArg>
                                         <buildArg>-H:+RunInEnclave</buildArg>
-                                        <buildArg>-H:ReflectionConfigurationFiles=${project.basedir}/target/native/agent-output/test/reflect-config.json</buildArg>
                                     </buildArgs>
                                 </configuration>
                                 <phase>package</phase>
@@ -123,18 +107,9 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.8.1</version>
+                <version>3.14.1</version>
                 <configuration>
-                    <source>11</source>
-                    <target>11</target>
-                    <compilerArgs>
-                        <arg>--add-modules</arg>
-                        <arg>jdk.internal.vm.compiler,jdk.crypto.ec</arg>
-                        <arg>--add-exports</arg>
-                        <arg>jdk.crypto.ec/sun.security.ec=ALL-UNNAMED</arg>
-                        <arg>--add-exports</arg>
-                        <arg>jdk.internal.vm.compiler/org.graalvm.compiler.options=ALL-UNNAMED</arg>
-                    </compilerArgs>
+                    <release>25</release>
                 </configuration>
             </plugin>
             <plugin>

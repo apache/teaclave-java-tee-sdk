@@ -18,17 +18,14 @@
 package org.apache.teaclave.javasdk.enclave.system;
 
 import org.apache.teaclave.javasdk.enclave.EnclaveOptions;
-import org.apache.teaclave.javasdk.enclave.EnclavePlatFormSettings;
 import org.apache.teaclave.javasdk.enclave.c.EnclaveEnvironment;
-import org.apache.teaclave.javasdk.enclave.system.EnclavePhysicalMemory.PhysicalMemorySupportImpl;
-import com.oracle.svm.core.annotate.AutomaticFeature;
+import com.oracle.svm.core.heap.PlatformPhysicalMemorySupport;
+import com.oracle.svm.core.os.CopyingImageHeapProvider;
+import com.oracle.svm.core.os.ImageHeapProvider;
 import com.oracle.svm.core.os.VirtualMemoryProvider;
-import com.oracle.svm.core.util.VMError;
 import org.graalvm.nativeimage.ImageSingletons;
 import org.graalvm.nativeimage.hosted.Feature;
 import org.graalvm.nativeimage.impl.RuntimeClassInitializationSupport;
-
-import java.util.List;
 
 /**
  * Native image queries the memory page size and heap pages number at runtime with {@code sysconf(_SC_PHYS_PAGES)} and
@@ -39,26 +36,23 @@ import java.util.List;
  * implemented in native code and linked by out framework. See {@code test/resources/native/enc_invoke_entry_test.c} and
  * {@code org.apache.teaclave.javasdk.enclave.NativeImageTest#compileJNILibrary()} for details.
  * <p>
+ * The image heap is copied into enclave memory instead of being mapped from the image file: the Linux provider would open
+ * the file through the host and then fail to map it ({@code MAP_HEAP_FAILED}).
+ * <p>
+ * The Linux defaults are only installed (in {@code duringSetup} / {@code beforeAnalysis}) when no singleton is present
+ * yet, so registering ours here is enough. Registered through {@code --features} in this jar's {@code native-image.properties}.
  */
-@AutomaticFeature
 public class EnclaveMemoryFeature implements Feature {
-    @Override
-    public List<Class<? extends Feature>> getRequiredFeatures() {
-        try {
-            Class<? extends Feature> physicalMemClass = (Class<? extends Feature>) Class.forName("com.oracle.svm.core.posix.linux.LinuxPhysicalMemory$PhysicalMemoryFeature");
-            return List.of(physicalMemClass);
-        } catch (ClassNotFoundException e) {
-            throw VMError.shouldNotReachHere(e);
-        }
-    }
 
     @Override
     public void afterRegistration(AfterRegistrationAccess access) {
         if (EnclaveOptions.RunInEnclave.getValue()) {
             RuntimeClassInitializationSupport rci = ImageSingletons.lookup(RuntimeClassInitializationSupport.class);
             rci.initializeAtBuildTime("org.apache.teaclave.javasdk.enclave.system.EnclaveVirtualMemoryProvider", "Native Image classes are always initialized at build time");
-            EnclavePlatFormSettings.replaceImageSingletonEntry(PhysicalMemorySupportImpl.getPhysicalMemorySupportClass(), new PhysicalMemorySupportImpl());
+            rci.initializeAtBuildTime("org.apache.teaclave.javasdk.enclave.system.EnclavePhysicalMemory", "Stored in ImageSingletons as PlatformPhysicalMemorySupport.");
+            ImageSingletons.add(PlatformPhysicalMemorySupport.class, new EnclavePhysicalMemory());
             ImageSingletons.add(VirtualMemoryProvider.class, new EnclaveVirtualMemoryProvider());
+            ImageSingletons.add(ImageHeapProvider.class, new CopyingImageHeapProvider());
         }
     }
 }
