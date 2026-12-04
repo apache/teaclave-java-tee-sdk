@@ -74,7 +74,10 @@ TS_HOST_CFLAGS = $(TS_HOST_INCDIR) $(SGX_COMMON_CFLAGS) -D_GNU_SOURCE
 TS_HOST_CXXFLAGS = $(SGX_COMMON_CXXFLAGS)
 TS_HOST_LDFLAGS = -L$(SGX_LIBRARY_PATH) -L$(DCAP_LIB_PATH) -Wl,-z,noexecstack -lc -l$(Urts_Library_Name) -lpthread -lsgx_ustdc_ex -lsgx_dcap_quoteverify -lsgx_dcap_ql -lsgx_quote_ex
 
-Enclave_Security_Link_Flags = -Wl,-z,relro,-z,now,-z,noexecstack
+# max-page-size=0x10000: native-image sections are 64K-aligned, and sgx_sign rounds every LOAD segment up to its
+# p_align when checking for overlaps ("Segment incorrect"). With the default 4K page size the RW segment can start
+# inside the 64K window where the R segment ends, depending on the image's code size.
+Enclave_Security_Link_Flags = -Wl,-z,relro,-z,now,-z,noexecstack -Wl,-z,max-page-size=0x10000
 
 TS_ENCLAVE_INCDIR = -I$(TEE_SDK_PATH)/include -I$(TEE_SDK_PATH)/include/tlibc -I$(TEE_SDK_PATH)/include/libcxx -I$(TEE_SDK_PATH)/include/syscall
 TS_ENCLAVE_CFLAGS = $(TS_ENCLAVE_INCDIR) -nostdinc -fvisibility=hidden -fpie -ffunction-sections -fdata-sections -fstack-protector-strong
