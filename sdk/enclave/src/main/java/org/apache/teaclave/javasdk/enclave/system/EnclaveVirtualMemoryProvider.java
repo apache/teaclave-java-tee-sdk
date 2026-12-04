@@ -18,12 +18,11 @@
 package org.apache.teaclave.javasdk.enclave.system;
 
 import org.apache.teaclave.javasdk.enclave.c.EnclaveEnvironment;
-import com.oracle.svm.core.annotate.Uninterruptible;
-import com.oracle.svm.core.c.CGlobalData;
-import com.oracle.svm.core.c.CGlobalDataFactory;
 import com.oracle.svm.core.posix.PosixVirtualMemoryProvider;
-import com.oracle.svm.core.util.VMError;
-import org.graalvm.compiler.word.Word;
+import com.oracle.svm.guest.staging.c.CGlobalData;
+import com.oracle.svm.guest.staging.c.CGlobalDataFactory;
+import com.oracle.svm.shared.Uninterruptible;
+import com.oracle.svm.shared.util.VMError;
 import org.graalvm.nativeimage.c.type.WordPointer;
 import org.graalvm.word.UnsignedWord;
 import org.graalvm.word.WordFactory;
@@ -35,9 +34,9 @@ import org.graalvm.word.WordFactory;
 public class EnclaveVirtualMemoryProvider extends PosixVirtualMemoryProvider {
     private static final CGlobalData<WordPointer> CACHED_PAGE_SIZE = CGlobalDataFactory.createWord();
 
-    @Uninterruptible(reason = "Called from uninterruptible code.", mayBeInlined = true)
+    @Uninterruptible(reason = Uninterruptible.CALLED_FROM_UNINTERRUPTIBLE_CODE, mayBeInlined = true)
     private static UnsignedWord getVPageSize() {
-        Word value = CACHED_PAGE_SIZE.get().read();
+        UnsignedWord value = CACHED_PAGE_SIZE.get().read();
         if (value.equal(WordFactory.zero())) {
             long queried = EnclaveEnvironment.getVirtualPageSize();
             if (queried == -1L) {
@@ -50,7 +49,7 @@ public class EnclaveVirtualMemoryProvider extends PosixVirtualMemoryProvider {
     }
 
     @Override
-    @Uninterruptible(reason = "May be called from uninterruptible code.", mayBeInlined = true)
+    @Uninterruptible(reason = Uninterruptible.CALLED_FROM_UNINTERRUPTIBLE_CODE, mayBeInlined = true)
     public UnsignedWord getGranularity() {
         return getVPageSize();
     }

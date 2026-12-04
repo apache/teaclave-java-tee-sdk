@@ -18,7 +18,8 @@
 package org.apache.teaclave.javasdk.enclave.cpufeatures;
 
 import com.oracle.svm.core.amd64.AMD64CPUFeatureAccess;
-import com.oracle.svm.core.annotate.Uninterruptible;
+import com.oracle.svm.shared.Uninterruptible;
+import jdk.graal.compiler.nodes.spi.LoweringProvider;
 import jdk.vm.ci.amd64.AMD64;
 import jdk.vm.ci.code.Architecture;
 
@@ -28,7 +29,7 @@ import java.util.EnumSet;
  * Don't check CPU features in enclave environment because the native functions are not supported by enclave SDKs.
  *
  * @see EnclaveAMD64CPUFeatureAccessFeature
- * @since GraalVM 22.2.0
+ * @since GraalVM 22.2.0, ported to GraalVM 25.6
  */
 public class EnclaveAMD64CPUFeatureAccess extends AMD64CPUFeatureAccess {
     public EnclaveAMD64CPUFeatureAccess(EnumSet<?> buildtimeCPUFeatures, int[] offsets, byte[] errorMessageBytes, byte[] buildtimeFeatureMaskBytes) {
@@ -53,7 +54,7 @@ public class EnclaveAMD64CPUFeatureAccess extends AMD64CPUFeatureAccess {
     }
 
     @Override
-    public void enableFeatures(Architecture runtimeArchitecture) {
+    public void enableFeatures(Architecture runtimeArchitecture, LoweringProvider runtimeLowerer) {
 
     }
 }

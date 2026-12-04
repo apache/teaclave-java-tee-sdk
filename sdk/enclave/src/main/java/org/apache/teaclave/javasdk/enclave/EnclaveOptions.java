@@ -18,24 +18,27 @@
 package org.apache.teaclave.javasdk.enclave;
 
 import com.oracle.svm.core.SubstrateOptions;
-import com.oracle.svm.core.option.HostedOptionKey;
+import com.oracle.svm.shared.option.HostedOptionKey;
+import jdk.graal.compiler.options.Option;
+import jdk.graal.compiler.options.OptionKey;
+import jdk.graal.compiler.options.OptionStability;
+import jdk.graal.compiler.options.OptionType;
 import org.graalvm.collections.EconomicMap;
-import org.graalvm.compiler.options.Option;
-import org.graalvm.compiler.options.OptionKey;
-import org.graalvm.compiler.options.OptionType;
 
 public class EnclaveOptions {
-    @Option(help = "Use native function instead of accessing /dev/random /dev/urandom for getting random number.", type = OptionType.User)
+    @Option(help = "Use native function instead of accessing /dev/random /dev/urandom for getting random number.", type = OptionType.User, stability = OptionStability.STABLE)
 //
     public static final HostedOptionKey<Boolean> UseNativeGetRandom = new HostedOptionKey<>(true);
 
-    @Option(help = "Enable enclave features.", type = OptionType.User)
+    @Option(help = "Enable enclave features.", type = OptionType.User, stability = OptionStability.STABLE)
 //
     public static final HostedOptionKey<Boolean> RunInEnclave = new HostedOptionKey<>(false) {
         @Override
         protected void onValueUpdate(EconomicMap<OptionKey<?>, Object> values, Boolean oldValue, Boolean newValue) {
             if (newValue) {
                 SubstrateOptions.AllowVMInternalThreads.update(values, false);
+                // There is no cgroup filesystem inside an enclave; physical memory comes from EnclavePhysicalMemory.
+                SubstrateOptions.UseContainerSupport.update(values, false);
             }
         }
     };

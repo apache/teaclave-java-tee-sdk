@@ -58,7 +58,7 @@ then
 elif [ "$3" == build ];
 then
   # make build.
-  make -f ./Makefile build
+  make -f ./Makefile build || exit 1
 else
   echo "unsupported make command!!!"
 fi

@@ -17,9 +17,8 @@
 
 package org.apache.teaclave.javasdk.enclave.substitutes;
 
-import org.apache.teaclave.javasdk.enclave.EnclaveEntry;
 import org.apache.teaclave.javasdk.enclave.EnclaveOptions;
-import org.apache.teaclave.javasdk.enclave.c.EnclaveEnvironment;
+import org.apache.teaclave.javasdk.enclave.NativeEnclaveRandom;
 import com.oracle.svm.core.annotate.Alias;
 import com.oracle.svm.core.annotate.Substitute;
 import com.oracle.svm.core.annotate.TargetClass;
@@ -45,7 +44,8 @@ public final class NativePRNGSubstitutions {
 
         @Override
         public boolean getAsBoolean() {
-            return EnclaveOptions.RunInEnclave.getValue();
+            // Outside the enclave (MOCK_IN_SVM) /dev/urandom works
+            return EnclaveOptions.RunInEnclave.getValue() && EnclaveOptions.UseNativeGetRandom.getValue();
         }
     }
 
@@ -106,22 +106,21 @@ public final class NativePRNGSubstitutions {
             nextBuffer = new byte[bufferSize];
         }
 
+        /*
+         * Fetch entropy directly from sgx_read_rand (RDRAND) inside the enclave.
+         */
         @Substitute
         private static void readFully(InputStream in, byte[] data) {
             int len = data.length;
-            EnclaveEnvironment.NativeGetRandomNumberFunctionPointer nativeGetRandomNumberFunctionPointer = EnclaveEntry.getCallBackMethods().getRandomNumber();
-            if (nativeGetRandomNumberFunctionPointer.isNonNull()) {
-                CCharPointer bytes = UnmanagedMemory.malloc(len);
-                int ret = nativeGetRandomNumberFunctionPointer.invoke((VoidPointer) bytes, len);
-                if (ret == 0) {
-                    CTypeConversion.asByteBuffer(bytes, len).get(data);
-                    UnmanagedMemory.free(bytes);
-                } else {
-                    UnmanagedMemory.free(bytes);
-                    throw new RuntimeException("Fail to call the native random method in Enclave. Error code:" + ret);
+            CCharPointer bytes = UnmanagedMemory.malloc(len);
+            try {
+                int ret = NativeEnclaveRandom.readRand((VoidPointer) bytes, len);
+                if (ret != 0) {
+                    throw new RuntimeException("sgx_read_rand failed inside enclave. sgx_status_t=" + ret);
                 }
-            } else {
-                throw new RuntimeException("Callback function to oe_random is not set.");
+                CTypeConversion.asByteBuffer(bytes, len).get(data);
+            } finally {
+                UnmanagedMemory.free(bytes);
             }
         }
     }

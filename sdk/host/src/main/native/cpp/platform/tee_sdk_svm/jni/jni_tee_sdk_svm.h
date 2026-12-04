@@ -22,7 +22,7 @@
 #ifndef _Included_jni_tee_sdk_svm
 #define _Included_jni_tee_sdk_svm
 
-typedef void (*enclave_calling_stub)(jlong, int*, graal_isolate_t*, void*, size_t, void*, size_t*);
+typedef sgx_status_t (*enclave_calling_stub)(jlong, int*, graal_isolate_t*, void*, size_t, void*, size_t*);
 
 typedef struct {
     int        ret;
@@ -47,10 +47,18 @@ typedef struct {
         fprintf(stderr, "Teaclave Java TEE SDK Error:  ");                     \
         fprintf(stderr, exception);                                            \
         fprintf(stderr, " class loading failed.\n");                           \
-        return;                                                                \
+        return 0;                                                              \
     }                                                                          \
     (*env)->ThrowNew(env, ra_class, info);                                     \
-    return;                                                                    \
+    return 0;                                                                  \
+}
+
+/* THROW_EXCEPTION with the enclave's return code or the ECALL's sgx_status_t appended. */
+#define THROW_EXCEPTION_WITH_CODE(env, exception, info, code)                  \
+{                                                                              \
+    char code_info[256];                                                       \
+    snprintf(code_info, sizeof(code_info), "%s (code 0x%x)", info, (unsigned int)(code)); \
+    THROW_EXCEPTION(env, exception, code_info)                                 \
 }
 
 #ifdef __cplusplus

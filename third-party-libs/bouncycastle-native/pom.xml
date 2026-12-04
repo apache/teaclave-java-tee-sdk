@@ -26,7 +26,10 @@
     <version>0.1.0</version>
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <graal.version>22.2.0</graal.version>
+        <maven.compiler.source>25</maven.compiler.source>
+        <maven.compiler.target>25</maven.compiler.target>
+        <graalvm.version>25.6.5.1</graalvm.version>
+        <graalvm.home>${env.GRAALVM_HOME}</graalvm.home>
     </properties>
     <inceptionYear>2022</inceptionYear>
     <licenses>
@@ -82,12 +85,23 @@
         <dependency>
             <groupId>org.graalvm.nativeimage</groupId>
             <artifactId>svm</artifactId>
-            <version>${graal.version}</version>
+            <version>${graalvm.version}</version>
+            <scope>system</scope>
+            <systemPath>${graalvm.home}/lib/svm/builder/svm.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>org.graalvm.nativeimage</groupId>
+            <artifactId>svm-shared</artifactId>
+            <version>${graalvm.version}</version>
+            <scope>system</scope>
+            <systemPath>${graalvm.home}/lib/svm/builder/svm-shared.jar</systemPath>
         </dependency>
         <dependency>
             <groupId>org.graalvm.nativeimage</groupId>
             <artifactId>pointsto</artifactId>
-            <version>${graal.version}</version>
+            <version>${graalvm.version}</version>
+            <scope>system</scope>
+            <systemPath>${graalvm.home}/lib/svm/builder/pointsto.jar</systemPath>
         </dependency>
         <dependency>
             <groupId>org.bouncycastle</groupId>
@@ -103,7 +117,7 @@
         <dependency>
             <groupId>org.graalvm.buildtools</groupId>
             <artifactId>junit-platform-native</artifactId>
-            <version>0.9.13</version>
+            <version>1.1.20</version>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -118,20 +132,26 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.8.1</version>
+                <version>3.16.0</version>
                 <configuration>
-                    <source>11</source>
-                    <target>11</target>
+                    <compilerArgs>
+                        <arg>--add-modules</arg>
+                        <arg>jdk.graal.compiler.options</arg>
+                        <arg>--add-exports</arg>
+                        <arg>jdk.graal.compiler.options/jdk.graal.compiler.options=ALL-UNNAMED</arg>
+                        <arg>--add-exports</arg>
+                        <arg>org.graalvm.nativeimage/org.graalvm.nativeimage.impl=ALL-UNNAMED</arg>
+                    </compilerArgs>
                     <!--OptionProcessor can automatically generate OptionDescriptor classes at javac time-->
                     <annotationProcessorPaths>
                         <path>
                             <groupId>org.graalvm.compiler</groupId>
                             <artifactId>graal-processor</artifactId>
-                            <version>${graal.version}</version>
+                            <version>${graalvm.version}</version>
                         </path>
                     </annotationProcessorPaths>
                     <annotationProcessors>
-                        <annotationProcessor>org.graalvm.compiler.options.processor.OptionProcessor
+                        <annotationProcessor>jdk.graal.compiler.options.processor.OptionProcessor
                         </annotationProcessor>
                     </annotationProcessors>
                 </configuration>
@@ -139,7 +159,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.0.0-M5</version>
+                <version>3.6.1</version>
             </plugin>
         </plugins>
     </build>
@@ -151,7 +171,7 @@
                     <plugin>
                         <groupId>org.graalvm.buildtools</groupId>
                         <artifactId>native-maven-plugin</artifactId>
-                        <version>0.9.13</version>
+                        <version>1.1.20</version>
                         <extensions>true</extensions>
                         <executions>
                             <execution>

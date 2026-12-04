@@ -69,15 +69,20 @@ if Linux kernel before 5.9, please install the enable_rdfsbase kernel module acc
 
 ## Run Samples/Test/Benchmark
 
-### 1. Enter Teaclave Java TEE SDK docker
+### 1. Build the SDK
 
-Teaclave Java TEE SDK Docker provides a compilation and deployment environment for a java confidential computing application based on Teaclave Java TEE SDK.
+The SDK targets Ubuntu 26.04, Intel SGX SDK 2.30 / DCAP 1.27 and GraalVM CE 25 (JDK 25). Build and run inside the
+devcontainer (`.devcontainer/devcontainer.json`) or an image built from
+`tools/cicd/ubuntu-26.04/Dockerfile`, then from the repository root:
 
-`docker run -it --privileged --network host -v /dev/sgx_enclave:/dev/sgx/enclave -v /dev/sgx_provision:/dev/sgx/provision teaclave/teaclave-java-tee-sdk:v0.1.0-ubuntu18.04`
+```sh
+make install            # installs the SDK into ~/.m2 and /opt/javaenclave; add SGX_MODE=SIM without SGX hardware
+make test               # builds and runs the test suite (use the same SGX_MODE)
+```
 
 ### 2. Run samples
 
-`cd /opt/javaenclave/samples`
+From the repository root: `cd samples`
 
 run helloworld: `cd helloworld && ./run.sh`
 
@@ -85,11 +90,11 @@ run springboot: `cd springboot && ./run.sh`
 
 ### 3. Run test
 
-`cd /opt/javaenclave/test && ./run.sh`
+From the repository root: `make test`
 
 ### 4. Run benchmark
 
-`cd /opt/javaenclave/benchmark`
+From the repository root: `cd benchmark`
 
 run guomi: `cd guomi && ./run.sh`
 
@@ -97,9 +102,9 @@ run string: `cd string && ./run.sh`
 
 ## HelloWorld demo instruction
 
-### 1. Enter Teaclave Java TEE SDK docker
+### 1. Build the SDK
 
-`docker run -it --privileged --network host -v /dev/sgx_enclave:/dev/sgx/enclave -v /dev/sgx_provision:/dev/sgx/provision teaclave/teaclave-java-tee-sdk:v0.1.0-ubuntu18.04`
+Build and install the SDK as described in [Run Samples/Test/Benchmark](#1-build-the-sdk).
 
 ### 2. Create a HelloWorld project structure
 
@@ -209,13 +214,19 @@ will be compiled into a native image, and the host submodule run in a JVM enviro
 
 `TEE_SDK` mode is a hardware mode, it must run on the platform with SGX2 hardware support. Compare with `MOCK_IN_SVM` mode, the enclave submodule also will be compiled into a native image, but it will be loaded and run in sgx enclave environment. The host part will run in a JVM environment, and both the host and enclave module will run in one process.
 
+Many host threads can call into one `TEE_SDK` enclave at the same time, and enclave code can start its own threads. ECALLs and in-enclave threads running at once are bounded by the enclave's TCS count (`enclave_max_thread`). `Enclave.destroy()` waits for in-enclave threads to exit, so stop background threads before destroying the enclave.
+
 #### EMBEDDED_LIB_OS mode
 
 `EMBEDDED_LIB_OS` mode is also a hardware mode, it must run on the platform with SGX2 hardware support. Compare with `TEE_SDK` mode, the enclave submodule will be compiled into a jar file, and it will be loaded and run in an enclave with libOS Occlum, an inner alpine JVM runs based on this libOS. The host part runs in another JVM based on a normal environment. The two JVM instances co-existence and run in one process.
+
+`EMBEDDED_LIB_OS` is currently unavailable: Occlum has no packages for Ubuntu 26.04.
 
 ## Teaclave Java TEE SDK configuration
 
 please refer to the link: [Configuration.md](./sdk/host/docs/Configuration.md)
 
 ## Publications
+- *Luca Di Bello*. [Secure Differentially Private Stream Processing](https://thesis.bul.sbu.usi.ch/theses/2521-2526DiBello/pdf?1782979668).
+Master's thesis, Università della Svizzera italiana (USI), June 2026. Presents [Confidential Storm](https://github.com/lucadibello/confidential-storm), a confidential stream processing framework built on Teaclave Java TEE SDK.
 - *Xinyuan miao, Ziyi Lin, Shaojun Wang, Yu Lei, Sanhong Li, Zihan Wang, Pengbo Nie, Yuting Chen, Beijun Shen, He Jiang*. Lejacon: A Lightweight and Efficient Approach to Java Confidential Computing on SGX. ICSE 2023 (to appear).

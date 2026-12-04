@@ -107,6 +107,8 @@ public abstract class NativeImageTest implements NativeImageTestable {
         dirsToCreate.add(configPathDir);
         dirsToCreate.add(serviceDir);
         dirsToCreate.add(svmCompileClassesDir);
+        // native-image -o requires an existing directory
+        dirsToCreate.add(svmOutputDir);
         dirsToCreate.forEach(p -> createDirs(p, "Can't create directory " + p + " at test preparation time"));
         testClassesDir = MVN_BUILD_DIR.resolve("test-classes");
     }
@@ -181,11 +183,10 @@ public abstract class NativeImageTest implements NativeImageTestable {
         if (useStaticLink) {
             command.add("--libc=musl");
         }
-        command.add("--no-fallback");
-        command.add("-H:Path=" + SVM_OUT);
+        command.add("-o");
+        command.add(SVM_OUT + "/lib" + SVM_ENCLAVE_LIB);
         command.add("-H:+RunInEnclave");
         command.add("-H:+ReportExceptionStackTraces");
-        command.add("-H:Name=lib" + SVM_ENCLAVE_LIB);
         command.add("-H:-DeleteLocalSymbols");
         List<String> extraOptions = extraSVMOptions();
         if (extraOptions != null && !extraOptions.isEmpty()) {
@@ -235,13 +236,12 @@ public abstract class NativeImageTest implements NativeImageTestable {
         command.add("lib" + SVM_ENCLAVE_LIB + ".o");
         command.add("-I.");
         command.add("-L.");
-        command.add(graalvmHome.resolve("lib/svm/clibraries/linux-amd64/liblibchelper.a").toString());
-        command.add(graalvmHome.resolve("lib/svm/clibraries/linux-amd64/libjvm.a").toString());
+        command.add(graalvmHome.resolve("lib/svm/clibraries/linux-amd64/musl/liblibchelper.a").toString());
+        command.add(graalvmHome.resolve("lib/svm/clibraries/linux-amd64/musl/libjvm.a").toString());
         command.add(graalvmHome.resolve("lib/static/linux-amd64/musl/libnio.a").toString());
         command.add(graalvmHome.resolve("lib/static/linux-amd64/musl/libzip.a").toString());
         command.add(graalvmHome.resolve("lib/static/linux-amd64/musl/libnet.a").toString());
         command.add(graalvmHome.resolve("lib/static/linux-amd64/musl/libjava.a").toString());
-        command.add(graalvmHome.resolve("lib/static/linux-amd64/musl/libfdlibm.a").toString());
         command.add("-std=c99");
         command.add("-lc");
         command.add("-shared");

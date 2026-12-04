@@ -75,8 +75,11 @@ enclave_calling_stub_result enclave_calling_entry(JNIEnv *env, jlong enclave_han
     result_wrapper.ret = 0;
     result_wrapper.result = invocation_result_array;
 
-    stub(enclave_handler, &result_wrapper.ret, (graal_isolate_t*)isolate_handler, (void*)(input.data), (size_t)(input.data_len), (void*)(&(output.data)), (size_t*)(&(output.data_len)));
-    if (result_wrapper.ret != 0) {
+    sgx_status_t status = stub(enclave_handler, &result_wrapper.ret, (graal_isolate_t*)isolate_handler, (void*)(input.data), (size_t)(input.data_len), (void*)(&(output.data)), (size_t*)(&(output.data_len)));
+    // The ECALL did not run (e.g. SGX_ERROR_OUT_OF_TCS): report that rather than an empty result.
+    if (status != SGX_SUCCESS) { result_wrapper.ret = (int)status; }
+    if (result_wrapper.ret != 0 || output.data == NULL) {
+        if (result_wrapper.ret == 0) { result_wrapper.ret = -1; }
         (*env)->ReleaseByteArrayElements(env, payload, payload_copy, 0);
         // free buffer malloc in native image by callback mechanism.
         free(output.data);
@@ -114,7 +117,7 @@ JavaEnclave_TeeSDKSVMNativeCreateEnclave(JNIEnv *env, jobject obj, jint mode, js
     int ret = sgx_create_enclave(path_str, enable_debug_mode, NULL, NULL, &enclave_id, NULL);
     (*env)->ReleaseStringUTFChars(env, path, path_str);
     if (ret != SGX_SUCCESS) {
-        THROW_EXCEPTION(env, ENCLAVE_CREATING_EXCEPTION, "create tee sdk enclave by native calling failed.")
+        THROW_EXCEPTION_WITH_CODE(env, ENCLAVE_CREATING_EXCEPTION, "create tee sdk enclave by native calling failed.", ret)
     }
 
     // set enclave_handler back to TeeSdkEnclave.enclaveHandle field.
@@ -132,18 +135,16 @@ JavaEnclave_TeeSDKSVMNativeSvmAttachIsolate(JNIEnv *env, jobject obj, jlong encl
     int ret = 0;
 
     char *args_str = (*env)->GetStringUTFChars(env, args, 0);
-    enclave_svm_isolate_create((size_t)enclave_handler, &ret, (void *)(&isolate), (void *)(&isolateThread), flag, args_str);
+    sgx_status_t status = enclave_svm_isolate_create((size_t)enclave_handler, &ret, (void *)(&isolate), (void *)(&isolateThread), flag, args_str);
+    (*env)->ReleaseStringUTFChars(env, args, args_str);
+    if (status != SGX_SUCCESS) { ret = (int)status; }
     if (ret != 0) {
-        (*env)->ReleaseStringUTFChars(env, args, args_str);
-        THROW_EXCEPTION(env, ENCLAVE_CREATING_EXCEPTION, "attach native svm failed when creating an enclave.")
+        THROW_EXCEPTION_WITH_CODE(env, ENCLAVE_CREATING_EXCEPTION, "attach native svm failed when creating an enclave.", ret)
     }
 
-    (*env)->ReleaseStringUTFChars(env, args, args_str);
     jclass enclave_class = (*env)->GetObjectClass(env, obj);
     // set isolate back to isolateHandle field.
     set_long_field_value(env, enclave_class, obj, "isolateHandle", (jlong)isolate);
-    // set isolateThread back to isolateThreadHandle field.
-    set_long_field_value(env, enclave_class, obj, "isolateThreadHandle", (jlong)isolateThread);
 
     return ret;
 }
@@ -152,7 +153,7 @@ JNIEXPORT jbyteArray JNICALL
 JavaEnclave_TeeSDKSVMNativeLoadService(JNIEnv *env, jobject obj, jlong enclave_handler, jlong isolate_handler, jbyteArray load_service_payload) {
     enclave_calling_stub_result result_wrapper = enclave_calling_entry(env, enclave_handler, isolate_handler, load_service_payload, (enclave_calling_stub) load_enclave_svm_services);
     if (result_wrapper.ret != 0) {
-        THROW_EXCEPTION(env, ENCLAVE_SERVICE_LOADING_EXCEPTION, "tee sdk service loading native call failed.")
+        THROW_EXCEPTION_WITH_CODE(env, ENCLAVE_SERVICE_LOADING_EXCEPTION, "tee sdk service loading native call failed.", result_wrapper.ret)
     }
     return result_wrapper.result;
 }
@@ -161,7 +162,7 @@ JNIEXPORT jbyteArray JNICALL
 JavaEnclave_TeeSDKSVMNativeInvokeMethod(JNIEnv *env, jobject obj, jlong enclave_handler, jlong isolate_handler, jbyteArray invoke_service_payload) {
     enclave_calling_stub_result result_wrapper = enclave_calling_entry(env, enclave_handler, isolate_handler, invoke_service_payload, (enclave_calling_stub) invoke_enclave_svm_service);
     if (result_wrapper.ret != 0) {
-        THROW_EXCEPTION(env, ENCLAVE_SERVICE_INVOKING_EXCEPTION, "tee sdk service method invoking native call failed.")
+        THROW_EXCEPTION_WITH_CODE(env, ENCLAVE_SERVICE_INVOKING_EXCEPTION, "tee sdk service method invoking native call failed.", result_wrapper.ret)
     }
     return result_wrapper.result;
 }
@@ -170,17 +171,18 @@ JNIEXPORT jbyteArray JNICALL
 JavaEnclave_TeeSDKSVMNativeUnloadService(JNIEnv *env, jobject obj, jlong enclave_handler, jlong isolate_handler, jbyteArray unload_service_payload) {
     enclave_calling_stub_result result_wrapper = enclave_calling_entry(env, enclave_handler, isolate_handler, unload_service_payload, (enclave_calling_stub) unload_enclave_svm_service);
     if (result_wrapper.ret != 0) {
-        THROW_EXCEPTION(env, ENCLAVE_SERVICE_UNLOADING_EXCEPTION, "tee sdk service unloading native call failed.")
+        THROW_EXCEPTION_WITH_CODE(env, ENCLAVE_SERVICE_UNLOADING_EXCEPTION, "tee sdk service unloading native call failed.", result_wrapper.ret)
     }
     return result_wrapper.result;
 }
 
 JNIEXPORT jint JNICALL
-JavaEnclave_TeeSDKSVMNativeSvmDetachIsolate(JNIEnv *env, jobject obj, jlong enclave_handler, jlong isolate_thread_handler) {
+JavaEnclave_TeeSDKSVMNativeSvmDetachIsolate(JNIEnv *env, jobject obj, jlong enclave_handler, jlong isolate_handler) {
     int ret = 0;
-    enclave_svm_isolate_destroy((sgx_enclave_id_t)enclave_handler, &ret, (uint64_t)isolate_thread_handler);
+    sgx_status_t status = enclave_svm_isolate_destroy((sgx_enclave_id_t)enclave_handler, &ret, (uint64_t)isolate_handler);
+    if (status != SGX_SUCCESS) { ret = (int)status; }
     if (ret != 0) {
-        THROW_EXCEPTION(env, ENCLAVE_DESTROYING_EXCEPTION, "isolate destroy native call failed.")
+        THROW_EXCEPTION_WITH_CODE(env, ENCLAVE_DESTROYING_EXCEPTION, "isolate destroy native call failed.", ret)
     }
     return ret;
 }
@@ -206,10 +208,11 @@ JavaEnclave_TeeSDK_REMOTE_ATTESTATION_REPORT(JNIEnv *env, jobject obj, jlong enc
     sgx_report_t ra_report;
     jbyte *data_copy = (*env)->GetByteArrayElements(env, data, NULL);
     int length = (*env)->GetArrayLength(env, data);
-    generate_remote_attestation_report(enclave_handler, &ret, (void *)data_copy, (size_t)length, &ra_report);
+    sgx_status_t status = generate_remote_attestation_report(enclave_handler, &ret, (void *)data_copy, (size_t)length, &ra_report);
+    if (status != SGX_SUCCESS) { ret = (int)status; }
     if (ret != 0) {
         (*env)->ReleaseByteArrayElements(env, data, data_copy, 0);
-        THROW_EXCEPTION(env, REMOTE_ATTESTATION_CLASS_NAME, "generate target enclave's report info failed")
+        THROW_EXCEPTION_WITH_CODE(env, REMOTE_ATTESTATION_CLASS_NAME, "generate target enclave's report info failed", ret)
     }
 
     // Step three, get quote size.

@@ -23,17 +23,16 @@ import org.apache.teaclave.javasdk.common.exception.ConfidentialComputingExcepti
 import org.apache.teaclave.javasdk.enclave.framework.LoadServiceInvoker;
 import org.apache.teaclave.javasdk.enclave.framework.ServiceMethodInvoker;
 import org.apache.teaclave.javasdk.enclave.framework.UnloadServiceInvoker;
-import com.oracle.svm.core.annotate.AutomaticFeature;
+import org.apache.teaclave.javasdk.enclave.cpufeatures.EnclaveAMD64CPUFeatureAccessFeature;
 import com.oracle.svm.core.c.libc.TemporaryBuildDirectoryProvider;
-import com.oracle.svm.core.jdk.resources.NativeImageResourceFileSystemUtil;
-import com.oracle.svm.core.util.VMError;
 import com.oracle.svm.hosted.FeatureHandler;
 import com.oracle.svm.hosted.FeatureImpl;
 import com.oracle.svm.hosted.ImageClassLoader;
-import com.oracle.svm.hosted.NativeImageGenerator;
 import com.oracle.svm.hosted.ServiceLoaderFeature;
-import com.oracle.svm.reflect.hosted.ReflectionFeature;
-import com.oracle.svm.reflect.serialize.hosted.SerializationFeature;
+import com.oracle.svm.hosted.reflect.ReflectionFeature;
+import com.oracle.svm.hosted.reflect.serialize.SerializationFeature;
+import com.oracle.svm.shared.util.VMError;
+import org.graalvm.nativeimage.Platform;
 import org.graalvm.nativeimage.ImageSingletons;
 import org.graalvm.nativeimage.hosted.Feature;
 import org.graalvm.nativeimage.hosted.RuntimeReflection;
@@ -41,10 +40,10 @@ import org.graalvm.nativeimage.hosted.RuntimeSerialization;
 import org.graalvm.nativeimage.impl.RuntimeClassInitializationSupport;
 
 import java.io.BufferedReader;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.lang.reflect.Method;
+import java.net.URL;
 import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileVisitResult;
@@ -55,13 +54,16 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
-@AutomaticFeature
+/**
+ * Registered through {@code --features} in this jar's {@code native-image.properties}.
+ */
 public class EnclaveFeature implements Feature {
 
     private ImageClassLoader imageClassLoader;
@@ -77,7 +79,9 @@ public class EnclaveFeature implements Feature {
     /**
      * {@code com.oracle.svm.core.cpufeature.RuntimeCPUFeatureCheckFeature} is introduced since GraalVM 22.1.0. It is not
      * compatible with TEE SDK, so we have to disable it.
-     *
+     * <p>
+     * User features can no longer override internal ones by subclassing, so the AMD64 CPU feature access feature is
+     * swapped for {@link EnclaveAMD64CPUFeatureAccessFeature} here, before its {@code beforeAnalysis} runs.
      */
     @Override
     public void afterRegistration(AfterRegistrationAccess access) {
@@ -85,16 +89,31 @@ public class EnclaveFeature implements Feature {
             FeatureImpl.AfterRegistrationAccessImpl a = (FeatureImpl.AfterRegistrationAccessImpl) access;
             FeatureHandler featureHandler = a.getFeatureHandler();
             EnclavePlatFormSettings.disableFeatures(featureHandler, "com.oracle.svm.core.cpufeature.RuntimeCPUFeatureCheckFeature");
+            if (Platform.includedIn(Platform.AMD64.class)) {
+                ImageSingletons.lookup(RuntimeClassInitializationSupport.class).initializeAtBuildTime(
+                        "org.apache.teaclave.javasdk.enclave.cpufeatures.EnclaveAMD64CPUFeatureAccess", "Stored in ImageSingletons as CPUFeatureAccess.");
+                EnclavePlatFormSettings.replaceFeature(featureHandler, "com.oracle.svm.hosted.AMD64CPUFeatureAccessFeature",
+                        new EnclaveAMD64CPUFeatureAccessFeature());
+            }
         }
     }
 
     @Override
     public void duringSetup(DuringSetupAccess access) {
+        // Image heap objects must be of build-time initialized classes. The invokers are stateless; the cached
+        // service instances live in EnclaveContext, which stays initialized at run time.
+        RuntimeClassInitializationSupport rci = ImageSingletons.lookup(RuntimeClassInitializationSupport.class);
+        String invokerReason = "Stateless enclave method invokers are stored in ImageSingletons.";
+        rci.initializeAtBuildTime(ServiceMethodInvoker.class, invokerReason);
+        rci.initializeAtBuildTime(LoadServiceInvoker.class, invokerReason);
+        rci.initializeAtBuildTime(UnloadServiceInvoker.class, invokerReason);
         ImageSingletons.add(ServiceMethodInvoker.class, new ServiceMethodInvoker());
         ImageSingletons.add(LoadServiceInvoker.class, new LoadServiceInvoker());
         ImageSingletons.add(UnloadServiceInvoker.class, new UnloadServiceInvoker());
         ImageSingletons.lookup(RuntimeClassInitializationSupport.class).initializeAtBuildTime("org.apache.teaclave.javasdk.enclave.EnclavePrologue",
                 "Prologue class should be initialize at build time.");
+        ImageSingletons.lookup(RuntimeClassInitializationSupport.class).initializeAtBuildTime("org.apache.teaclave.javasdk.enclave.NativeEnclaveRandom",
+                "NativeEnclaveRandom holds an @CFunction declaration and must be initialized at build time.");
 
         FeatureImpl.DuringSetupAccessImpl config = (FeatureImpl.DuringSetupAccessImpl) access;
         RuntimeSerialization.register(ConfidentialComputingException.class, RuntimeException.class,
@@ -111,24 +130,34 @@ public class EnclaveFeature implements Feature {
         List<Class<?>> enclaveServices = imageClassLoader.findAnnotatedClasses(EnclaveService.class, true);
         enclaveServices.forEach(serviceClazz -> {
             reflectionCandidateTypes.putIfAbsent(serviceClazz, false);
-            byte[] serviceConfig = NativeImageResourceFileSystemUtil.getBytes("META-INF/services/" + serviceClazz.getName(), true);
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(new ByteArrayInputStream(serviceConfig), StandardCharsets.UTF_8))) {
-                while (true) {
-                    String line = reader.readLine();
-                    if (line == null) {
-                        break;
+            try {
+                Enumeration<URL> serviceConfigs = access.getApplicationClassLoader().getResources("META-INF/services/" + serviceClazz.getName());
+                while (serviceConfigs.hasMoreElements()) {
+                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(serviceConfigs.nextElement().openStream(), StandardCharsets.UTF_8))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) {
+                            line = line.strip();
+                            if (line.isEmpty() || line.startsWith("#")) {
+                                continue;
+                            }
+                            Class<?> implementation = access.findClassByName(line);
+                            collectConfigs(implementation, Arrays.stream(implementation.getMethods()).filter(method ->
+                                    serviceClazz.isAssignableFrom(method.getDeclaringClass())
+                            ).collect(Collectors.toList()));
+                        }
                     }
-                    Class<?> implementation = imageClassLoader.findClass(line).get();
-                    collectConfigs(implementation, Arrays.stream(implementation.getMethods()).filter(method ->
-                            serviceClazz.isAssignableFrom(method.getDeclaringClass())
-                    ).collect(Collectors.toList()));
                 }
             } catch (IOException e) {
-                VMError.shouldNotReachHere(e);
+                throw VMError.shouldNotReachHere(e);
             }
         });
-        List<Method> extraEnclaveMethods = imageClassLoader.findAnnotatedMethods(EnclaveMethod.class);
-        extraEnclaveMethods.forEach(method -> collectConfigs(method.getDeclaringClass(), List.of(method)));
+        // ImageClassLoader no longer finds annotated methods; GuestTypes does, as JVMCI methods, so map back by declaring class.
+        imageClassLoader.guestTypes.findAnnotatedMethods(EnclaveMethod.class).stream()
+                .map(m -> access.findClassByName(m.getDeclaringClass().toJavaName()))
+                .distinct()
+                .flatMap(clazz -> Arrays.stream(clazz.getDeclaredMethods()))
+                .filter(method -> method.isAnnotationPresent(EnclaveMethod.class))
+                .forEach(method -> collectConfigs(method.getDeclaringClass(), List.of(method)));
 
         // Register all newly collected configures
         if (registerCollectedConfigs()) {
@@ -141,8 +170,7 @@ public class EnclaveFeature implements Feature {
      */
     @Override
     public void afterImageWrite(AfterImageWriteAccess access) {
-        FeatureImpl.AfterImageWriteAccessImpl a = (FeatureImpl.AfterImageWriteAccessImpl) access;
-        Path outputDirectory = NativeImageGenerator.generatedFiles(a.getUniverse().getBigBang().getOptions());
+        Path outputDirectory = access.getImagePath().getParent();
         Path tempDirectory = ImageSingletons.lookup(TemporaryBuildDirectoryProvider.class).getTemporaryBuildDirectory();
         try {
             if (Files.notExists(outputDirectory)) {
@@ -160,7 +188,7 @@ public class EnclaveFeature implements Feature {
                 }
             });
         } catch (IOException e) {
-            VMError.shouldNotReachHere("Fail to copy file from temporary", e);
+            throw VMError.shouldNotReachHere("Fail to copy file from temporary", e);
         }
     }
 
@@ -181,7 +209,15 @@ public class EnclaveFeature implements Feature {
     }
 
     private boolean registerCollectedConfigs() {
-        boolean registeredNewSerializations = registerCollectedConfigs(serializationCandidateTypes, RuntimeSerialization::registerIncludingAssociatedClasses);
+        // registerIncludingAssociatedClasses skips (with a warning) every class that has subclasses, which drops JDK
+        // supertypes such as Number or Exception taken from method signatures; register those directly.
+        boolean registeredNewSerializations = registerCollectedConfigs(serializationCandidateTypes, type -> {
+            if (type.getName().startsWith("java.")) {
+                RuntimeSerialization.register(type);
+            } else {
+                RuntimeSerialization.registerIncludingAssociatedClasses(type);
+            }
+        });
         boolean registeredNewReflectionTypes = registerCollectedConfigs(reflectionCandidateTypes, RuntimeReflection::register);
         boolean registeredNewReflectionMethods = registerCollectedConfigs(reflectionCandidateMethods, RuntimeReflection::register);
         return registeredNewSerializations || registeredNewReflectionTypes || registeredNewReflectionMethods;
